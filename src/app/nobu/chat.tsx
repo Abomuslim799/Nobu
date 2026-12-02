@@ -21,12 +21,13 @@ const STARTERS: Record<string, string[]> = {
   lesson: ['Bu qonunni boshqacha tushuntirib bering', 'Menga qiyinroq masala bering', 'Bu kundalik hayotda qayerda uchraydi?'],
   stats: ['Eng zaif tomonim nima?', 'Bu hafta nimaga e\'tibor beray?', 'Qayerda o\'syapman?'],
   science: ['Qaysi mavzuni takrorlashim kerak?', 'Menga aralash masala bering'],
+  book: ['Asosiy g\'oyani o\'zim aytaman — tekshiring', 'Qiyin so\'z va iboralarni tushuntiring', 'Menga shu qism bo\'yicha 3 ta savol bering', 'Bu fikrga qarshi dalil bormi?'],
   drill: ['Xatolarimni tushuntirib bering', 'Farqini oddiy misol bilan tushuntiring', 'Menga 5 ta qiyin gap bering'],
 };
 
 export default function NobuChat() {
   const insets = useSafeAreaInsets();
-  const { key = 'stats', step } = useLocalSearchParams<{ key?: string; step?: string }>();
+  const { key = 'stats', step, ask } = useLocalSearchParams<{ key?: string; step?: string; ask?: string }>();
   const [ctx, setCtx] = useState<{ topic: string; ctx: string } | null>(null);
   const [msgs, setMsgs] = useState<TutorMsg[]>([]);
   const [text, setText] = useState('');
@@ -57,7 +58,9 @@ export default function NobuChat() {
   useEffect(() => { buildContext(key, step !== undefined ? Number(step) : undefined).then(setCtx); }, [key, step]);
   // Darsdagi "Tushunmadim" — Nobu o'zi boshlaydi
   const asked = useRef(false);
-  useEffect(() => { if (ctx && step !== undefined && !asked.current) { asked.current = true; send('Shu qadamni tushunmadim, oddiyroq tushuntirib bering.'); } }, [ctx]);    
+  useEffect(() => { if (ctx && step !== undefined && !asked.current) { asked.current = true; send('Shu qadamni tushunmadim, oddiyroq tushuntirib bering.'); } }, [ctx]);
+  // Kitobdagi xatboshini bosib turib "Ustozdan so'rash" — shu joyni tushuntiradi
+  useEffect(() => { if (ctx && ask && !asked.current) { asked.current = true; send(`Shu joyni tushuntiring (ma'nosi, qiyin so'zlar, g'oya): «${ask}»`); } }, [ctx]);    
   useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 100); }, [msgs, busy]);
 
   // Kutish: soniyalar sanaladi, "Bekor qilish" — javobni kutmaymiz (kech kelsa, e'tiborsiz qoldiriladi)
@@ -85,7 +88,7 @@ export default function NobuChat() {
   };
   const cancel = () => { reqId.current++; setBusy(false); setErr("Bekor qilindi. Savolni qayta yuborishingiz mumkin."); };
   const call = () => ctx && router.push({ pathname: '/nobu/live', params: { mode: 'nobu', topic: ctx.topic, ctx: ctx.ctx.slice(0, 9000) } });
-  const kind = key.startsWith('lesson:') ? 'lesson' : key.startsWith('drill:') ? 'drill' : key;
+  const kind = key.startsWith('lesson:') ? 'lesson' : key.startsWith('drill:') ? 'drill' : key.startsWith('book:') ? 'book' : key;
   const who: Who = kind === 'stats' ? 'nobu' : 'ustoz';     // darslar va Science — Ustoz, statistika — Nobu
 
   return (
@@ -99,7 +102,7 @@ export default function NobuChat() {
         <Pressable onPress={call} style={s.call}><T bold color={C.onAccent}>📞 Jonli</T></Pressable>
       </View>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: PAD, gap: 10 }} keyboardShouldPersistTaps="handled">
-        <Bubble who={who} pose="kitob" text={kind === 'drill' ? "Grammar bo'yicha savolingizni bering — xatolaringiz oldimda." : kind === 'lesson' ? 'Dars bo\'yicha nimani muhokama qilamiz? Tushunmagan joyingizni ayting yoki men sizga savol beray.'
+        <Bubble who={who} pose="kitob" text={kind === 'book' ? "Bu qismni o'qidingizmi? O'zingiz tushunganingizni 2–3 gapda ayting — men tekshiraman va chalkash joyini to'g'rilayman." : kind === 'drill' ? "Grammar bo'yicha savolingizni bering — xatolaringiz oldimda." : kind === 'lesson' ? 'Dars bo\'yicha nimani muhokama qilamiz? Tushunmagan joyingizni ayting yoki men sizga savol beray.'
           : kind === 'stats' ? "Barcha natijalaringiz oldimda: ingliz tili, miya o'yinlari, shaxmat, science. Nimani muhokama qilamiz?"
             : 'Matematika, geometriya yoki fizika — nimani muhokama qilamiz?'} />
         {msgs.map((m, i) => m.role === 'nobu' ? (

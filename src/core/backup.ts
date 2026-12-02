@@ -13,11 +13,11 @@ import { DevSettings } from 'react-native';
 
 import { dayKey } from '@/core/date';
 import { api, getConfig } from '@/core/server';
-import { KEYS, LOCAL_ONLY } from '@/core/storage';
+import { KEYS, localOnly } from '@/core/storage';
 
 // ── Server ──────────────────────────────────────────────────────────────────
 export async function backupNow(force = false): Promise<{ ts: string; size: number; keys: number }> {
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !LOCAL_ONLY.has(k));
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !localOnly(k));
   const data: Record<string, string> = {};
   (await AsyncStorage.multiGet(keys)).forEach(([k, v]) => { if (v != null) data[k] = v; });
   const res = await api<{ ts: string; size: number; keys: number }>('/backup', { data, force });
@@ -37,7 +37,7 @@ export const lastBackup = () => api<{ ts: string | null; size?: number }>('/back
 export async function restoreLatest() {
   const d = await api<{ data?: Record<string, string> }>('/backup');
   if (!d.data) throw new Error("Serverda zaxira yo'q");
-  await AsyncStorage.multiSet(Object.entries(d.data).filter(([k]) => !LOCAL_ONLY.has(k)));
+  await AsyncStorage.multiSet(Object.entries(d.data).filter(([k]) => !localOnly(k)));
   await AsyncStorage.setItem(KEYS.backupLast, dayKey());
   try { await Updates.reloadAsync(); } catch { DevSettings.reload(); }   // ochilishda eski kalitlar ko'chiriladi
 }

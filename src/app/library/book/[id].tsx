@@ -6,8 +6,8 @@
  * o'tib ketasiz, Nobu orqa fonda "uxlaydi" — qaytganingizda o'tgan vaqt start'dan hisoblanadi.
  */
 
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +16,9 @@ import { READ_MIN, useProgress, type Book } from '@/store';
 import { clock, openMutolaa } from '@/features/library/reading';
 import { Bar, Button, Card, T } from '@/core/ui/kit';
 import { QuoteCard } from '@/features/library/quote-card';
+import {
+  getState, loadText, partKey, posLabel, readMinutes, saveState, type EState, type EText,
+} from '@/features/library/ebook';
 
 export default function BookScreen() {
   const insets = useSafeAreaInsets();
@@ -73,9 +76,14 @@ function BookView({ book }: { book: Book }) {
       </Card>
 
       {readingThis ? (
-        <FinishForm book={book} />
+        <>
+          <FinishForm book={book} />
+          {book.ebook && <EbookPanel book={book} />}
+        </>
       ) : manual ? (
         <FinishForm book={book} manual onCancel={() => setManual(false)} />
+      ) : book.ebook ? (
+        <EbookPanel book={book} />
       ) : (
         <>
           <Button label="▶ O'qishni boshlash (Mutolaa)" disabled={!!readingOther} onPress={start} />
@@ -132,12 +140,25 @@ function FinishForm({ book, manual, onCancel }: { book: Book; manual?: boolean; 
     return () => clearInterval(t);
   }, [manual]);
 
-  const elapsed = Math.max(0, (now - start) / 1000);
+  const ebookSecs = !manual && book.ebook ? data.activeRead?.secs : undefined;
+  const elapsed = ebookSecs ?? Math.max(0, (now - start) / 1000);
+  // Ilova ichidagi kitob: qayergacha o'qilgani va shu sessiyada yozilgan fikrlar o'zi to'ladi.
+  const [eb, setEb] = useState<{ label: string; notes: string } | null>(null);
+  useEffect(() => {
+    if (!book.ebook) return;
+    Promise.all([loadText(book.ebook), getState(book.id)]).then(([t, st]) => {
+      const fresh = Object.entries(st.done).filter(([, at]) => at >= start).map(([k]) => k);
+      const notes = fresh.map((k) => st.notes[k]).filter(Boolean).join('\n');
+      setEb({ label: posLabel(t, st.pos), notes });
+      if (notes) setNote((n) => n || notes);
+    }).catch(() => {});
+  }, [book.ebook, book.id, start]);
   const mins = Number(minutes) || (manual ? 0 : Math.round(elapsed / 60));
   const counts = mins >= READ_MIN && note.trim().length > 0;
 
   // "120" → sahifa (kitobda sahifalar soni bo'lsa), "45%" yoki "45" → foiz.
   const parseProgress = (): { progress?: number; label?: string } => {
+    if (book.ebook) return { progress: book.progress, label: eb?.label };
     const v = upto.trim();
     if (!v) return {};
     const n = parseFloat(v);
@@ -166,7 +187,10 @@ function FinishForm({ book, manual, onCancel }: { book: Book; manual?: boolean; 
       {!manual && (
         <>
           <Text style={s.timer}>{clock(elapsed)}</Text>
-          <Button kind="ghost" label="📖 Mutolaa'ga qaytish" onPress={openMutolaa} />
+          {book.ebook && <T dim size={12} style={{ textAlign: 'center' }}>faqat faol o'qish vaqti · {eb?.label ?? ''}</T>}
+          {book.ebook
+            ? <Button kind="ghost" label="📖 O'qishga qaytish" onPress={() => router.push(`/library/read/${book.id}`)} />
+            : <Button kind="ghost" label="📖 Mutolaa'ga qaytish" onPress={openMutolaa} />}
         </>
       )}
       <T bold>Nimani tushundim?</T>
@@ -175,8 +199,8 @@ function FinishForm({ book, manual, onCancel }: { book: Book; manual?: boolean; 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <TextInput style={[s.input, { flex: 1 }]} keyboardType="numeric" placeholderTextColor={C.dim}
           placeholder={manual ? 'daqiqa' : `${Math.round(elapsed / 60)} daqiqa`} value={minutes} onChangeText={setMinutes} />
-        <TextInput style={[s.input, { flex: 1 }]} placeholderTextColor={C.dim}
-          placeholder={book.pages ? 'qaysi betgacha' : 'necha % gacha'} value={upto} onChangeText={setUpto} />
+        {!book.ebook && <TextInput style={[s.input, { flex: 1 }]} placeholderTextColor={C.dim}
+          placeholder={book.pages ? 'qaysi betgacha' : 'necha % gacha'} value={upto} onChangeText={setUpto} />}
       </View>
       <T dim size={12}>{counts ? '✓ Kunlik maqsadga qo\'shiladi' : `${READ_MIN}+ daqiqa va tahlil kerak`}</T>
       <Button label="Saqlash" onPress={save} />
@@ -184,6 +208,95 @@ function FinishForm({ book, manual, onCancel }: { book: Book; manual?: boolean; 
         'Bekor qilish', 'Bu sessiya vaqti saqlanmaydi.', [
           { text: 'Yo\'q', style: 'cancel' }, { text: 'Bekor qilish', style: 'destructive', onPress: cancelReading }]))} />
     </Card>
+  );
+}
+
+/** Ilova ichidagi kitob: davom ettirish, mundarija (qismlar bilan) va belgilar. */
+function EbookPanel({ book }: { book: Book }) {
+  const { data } = useProgress();
+  const [text, setText] = useState<EText | null>(null);
+  const [st, setSt] = useState<EState | null>(null);
+  const [err, setErr] = useState('');
+  const [open, setOpen] = useState<number | null>(null);
+  const readingOther = !!data.activeRead && data.activeRead.bookId !== book.id;
+
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    Promise.all([loadText(book.ebook!), getState(book.id)])
+      .then(([t, s2]) => { if (live) { setText(t); setSt(s2); setErr(''); } })
+      .catch((e) => live && setErr(e instanceof Error ? e.message : String(e)));
+    return () => { live = false; };
+  }, [book.ebook, book.id]));
+
+  const read = (c?: number, p?: number, y?: number) => router.push({
+    pathname: '/library/read/[id]', params: { id: book.id, ...(c !== undefined ? { c, p: p ?? 0, y: y ?? 0 } : {}) },
+  });
+
+  if (err) return (
+    <Card style={{ gap: 8 }}>
+      <T color={C.red}>{err}</T>
+      <Button kind="ghost" label="Qayta urinish" onPress={() => { setErr(''); loadText(book.ebook!, { refresh: true }).then(setText).catch((e) => setErr(String(e?.message ?? e))); }} />
+    </Card>
+  );
+  if (!text || !st) return <Button label="📖 O'qishni boshlash" onPress={() => read()} disabled={readingOther} />;
+
+  const totalParts = text.chapters.reduce((a, c) => a + c.parts.length, 0);
+  const doneParts = Object.keys(st.done).length;
+  const leftWords = text.chapters.reduce((a, c, ci) => a + c.parts.reduce((b, x, pi) => b + (st.done[partKey(ci, pi)] ? 0 : x.words), 0), 0);
+  const removeMark = (at: number) => {
+    const next = { ...st, marks: st.marks.filter((m) => m.at !== at) };
+    setSt(next); saveState(book.id, next);
+  };
+
+  return (
+    <>
+      <Button label={doneParts ? `▶ Davom ettirish · ${posLabel(text, st.pos)}` : "▶ O'qishni boshlash"} onPress={() => read()} disabled={readingOther} />
+      {readingOther && <T dim size={13}>Boshqa kitob o'qilmoqda — avval uni tugating.</T>}
+      <T dim size={13}>{doneParts}/{totalParts} qism o'qildi · qolgani ~{readMinutes(leftWords)} daqiqa</T>
+
+      {st.marks.length > 0 && (
+        <Card style={{ gap: 6 }}>
+          <T bold>🔖 Belgilar ({st.marks.length})</T>
+          {st.marks.map((m) => (
+            <View key={m.at} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Pressable style={{ flex: 1 }} onPress={() => read(m.c, m.p, m.y)}>
+                <T size={14} lines={2}>{m.label}</T>
+                <T dim size={12}>{text.chapters[m.c]?.title} · {m.p + 1}-qism</T>
+              </Pressable>
+              <Pressable hitSlop={10} onPress={() => removeMark(m.at)}><T dim>✕</T></Pressable>
+            </View>
+          ))}
+        </Card>
+      )}
+
+      <T bold size={17}>Mundarija</T>
+      {text.chapters.map((c, ci) => {
+        const done = c.parts.filter((_, pi) => st.done[partKey(ci, pi)]).length;
+        const here = st.pos.c === ci;
+        return (
+          <Card key={c.id} style={{ gap: 6, ...(here ? { borderColor: C.green } : {}) }}>
+            <Pressable onPress={() => setOpen(open === ci ? null : ci)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <T dim size={13} style={{ width: 24 }}>{ci + 1}</T>
+              <View style={{ flex: 1 }}>
+                <T bold={here}>{done === c.parts.length ? '✅ ' : ''}{c.title}</T>
+                <T dim size={12}>{done}/{c.parts.length} qism · ~{readMinutes(c.parts.reduce((a, x) => a + x.words, 0))} daq</T>
+              </View>
+              <T dim>{open === ci ? '▾' : '▸'}</T>
+            </Pressable>
+            {open === ci && c.parts.map((x, pi) => (
+              <Pressable key={pi} onPress={() => read(ci, pi, 0)} style={{ flexDirection: 'row', gap: 10, paddingLeft: 34, paddingVertical: 4 }}>
+                <T size={14} color={st.done[partKey(ci, pi)] ? C.green : C.text}>{st.done[partKey(ci, pi)] ? '✓' : '○'}</T>
+                <View style={{ flex: 1 }}>
+                  <T size={14} lines={1}>{x.blocks.find((b) => b.k === 'h')?.t ?? x.blocks[0]?.t.slice(0, 60)}</T>
+                  {!!st.notes[partKey(ci, pi)] && <T dim size={12} lines={2}>✎ {st.notes[partKey(ci, pi)]}</T>}
+                </View>
+                <T dim size={12}>{readMinutes(x.words)} daq</T>
+              </Pressable>
+            ))}
+          </Card>
+        );
+      })}
+    </>
   );
 }
 

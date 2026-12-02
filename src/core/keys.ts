@@ -31,10 +31,14 @@ export const KEYS = {
   writing: (unit: string) => `farobiy.writing.${unit}`,
   v2: (topic: string) => `farobiy.v2.${topic}`,   // v2 dars: o'tilgan rejimlar, Feynman bahosi
   v2feyn: 'farobiy.v2.feyn',                      // + .<kun> — kunlik Feynman sessiyalari soni
+  ebook: 'farobiy.ebook.v1',                      // ilova ichidagi kitoblar: joy, belgilar, qism fikrlari
+  ebookText: (book: string) => `farobiy.ebook.text.${book}`,   // kitob matni keshi (saytdan qayta yuklanadi — zaxiraga kirmaydi)
 } as const;
 
 /** Zaxiraga kirmaydigan kalitlar (qurilmaga xos). */
 export const LOCAL_ONLY = new Set<string>([KEYS.server, KEYS.backupLast]);
+/** Kalit zaxiraga kirmaydimi: qurilmaga xos yoki qayta yuklanadigan kesh. */
+export const localOnly = (key: string) => LOCAL_ONLY.has(key) || key.startsWith('farobiy.ebook.text.');
 
 const RENAMED: Record<string, string> = {
   'dojo.progress.v1': KEYS.progress,

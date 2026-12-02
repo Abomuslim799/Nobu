@@ -74,6 +74,7 @@ interface Progress {
   removeBook: (id: string) => void;
   startReading: (bookId: string) => void;
   cancelReading: () => void;
+  tickReading: (bookId: string, secs: number) => void;      // ilova ichidagi o'quvchi: faol soniyalar
   finishReading: (s: { bookId: string; start: number; minutes: number; note: string; upto?: string; progress?: number }) => void;
   removeSession: (id: string) => void;
   saveQuote: (q: Omit<Quote, 'id' | 'created' | 'fav'> & Partial<Quote>) => void;
@@ -137,6 +138,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, activeRead: { bookId, start: Date.now() } }));
   }, []);
   const cancelReading = useCallback(() => setData((d) => ({ ...d, activeRead: null })), []);
+  const tickReading = useCallback((bookId: string, secs: number) => {
+    setData((d) => (d.activeRead?.bookId === bookId && d.activeRead.secs !== secs
+      ? { ...d, activeRead: { ...d.activeRead, secs } } : d));
+  }, []);
 
   const finishReading = useCallback((x: { bookId: string; start: number; minutes: number; note: string; upto?: string; progress?: number }) => {
     setData((d) => {
@@ -268,12 +273,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       addWord,
       removeWord,
       todayRead: data.days[dayKey()]?.read ?? 0,
-      saveBook, removeBook, startReading, cancelReading, finishReading, removeSession,
+      saveBook, removeBook, startReading, cancelReading, tickReading, finishReading, removeSession,
       saveQuote, removeQuote, setReadGoal, exportJSON, importJSON, completeUnitStep,
       reset,
     };
   }, [data, ready, completeLesson, recordGame, reviewCard, countCards, addWord, removeWord, reset,
-      saveBook, removeBook, startReading, cancelReading, finishReading, removeSession,
+      saveBook, removeBook, startReading, cancelReading, tickReading, finishReading, removeSession,
       saveQuote, removeQuote, setReadGoal, exportJSON, importJSON, completeUnitStep]);
 
   useEffect(() => { if (ready) autoBackup(); }, [ready]);   // kuniga bir marta serverga zaxira
