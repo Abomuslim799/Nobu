@@ -11,7 +11,7 @@ import { sayText } from '@/features/science/speech';
 import m0b from '@content/science/boards/m0.json';
 import m1b from '@content/science/boards/m1.json';
 import { GENS, makeQ, dailyTest, seeded } from '@/features/assessment/questions';
-import { KEYS, legacyTarget } from '@/core/keys';
+import { KEYS, legacyTarget, localOnly } from '@/core/keys';
 import { addDays, lastDays } from '@/core/date';
 import { update, START, dayXP, streakBonus, overall, rankOf } from '@/features/assessment/rating';
 import { TOPICS2 } from '@/features/lesson2/topics';
@@ -29,6 +29,7 @@ import { ALL_CONTENT as DRILL_C } from '@/features/english/drill/content';
 import { decay, fromBox, grade, learned as vLearned, newPlan, reviewOrder } from '@/features/english/vocab/srs';
 import { ITEMS as V_ITEMS, pickNew } from '@/features/english/vocab/base';
 import { makeQuestion } from '@/features/english/vocab/question';
+import { buildText, decode, doneShare, freshState, htmlToBlocks, splitParts, titleCase, wordCount } from '@/features/library/ebook';
 const BOARDS: Record<string, { steps: { say: string; draw: { t: string; ids?: string[]; id?: string }[] }[] }> = { m0: m0b, m1: m1b };
 
 let fails = 0;
@@ -284,6 +285,33 @@ for (const c of DRILL_C) {
   ok(visibleSections(g, 1).length < g.sections.length && visibleSections(g, 0).length === g.sections.length, 'guide: daraja filtri');
   const sp = spans('a **b** ~~c~~ *d*');
   ok(sp.length === 6 && !!sp[1].b && !!sp[3].s && !!sp[5].i, 'guide: inline qalin/o\'chirilgan/kursiv');
+}
+{
+  // Ilova ichidagi kitob: HTML → bloklar → qismlar
+  ok(decode('It&rsquo;s &amp; &#8220;x&#8221; &#x2014;') === 'It’s & “x” —', 'ebook: HTML belgilar');
+  const html = '<div class="sqs-block"><h2>Big Idea</h2><p>One <em>two</em> three.<sup>[1]</sup></p>'
+    + '<p><strong>Bold Heading</strong></p><blockquote><p>A tweet<br>line two</p></blockquote>'
+    + '<ul><li>first</li><li>second [4]</li></ul><p>Tail &nbsp;text.</p><script>var x=1;</script></div>';
+  const bl = htmlToBlocks(html);
+  ok(JSON.stringify(bl.map((b) => b.k)) === JSON.stringify(['h', 'p', 'h', 'q', 'li', 'li', 'p']), `ebook: blok turlari ${bl.map((b) => b.k).join(',')}`);
+  ok(bl[1].t === 'One two three.' && bl[3].t === 'A tweet line two' && bl[5].t === 'second' && bl[6].t === 'Tail text.', 'ebook: matn tozalanadi (sup, [n], bo\'shliq, script)');
+  ok(htmlToBlocks('<p><strong>Not a heading.</strong></p>')[0].k === 'p', 'ebook: nuqtali qalin gap — sarlavha emas');
+
+  const para = (n: number) => ({ k: 'p' as const, t: Array(n).fill('w').join(' ') });
+  const blocks = [{ k: 'h' as const, t: 'Start' }, ...Array(12).fill(0).map(() => para(100)), { k: 'h' as const, t: 'Mid' }, para(100), para(30)];
+  const parts = splitParts(blocks, 450);
+  const words = blocks.reduce((a, b) => a + wordCount(b.t), 0);
+  ok(parts.reduce((a, p) => a + p.words, 0) === words && parts.reduce((a, p) => a + p.blocks.length, 0) === blocks.length, 'ebook: qismlarda hech narsa yo\'qolmaydi');
+  ok(parts.every((p) => p.blocks[p.blocks.length - 1].k !== 'h'), 'ebook: qism sarlavha bilan tugamaydi');
+  ok(parts.every((p) => p.words <= 450 + 100), `ebook: qism hajmi chegarada (${parts.map((p) => p.words).join(',')})`);
+  ok(parts.slice(0, -1).every((p) => p.words >= 450 * 0.5), 'ebook: juda kichik qism yo\'q');
+  ok(titleCase('HOW TO GET LUCKY') === 'How to Get Lucky' && titleCase("ERIC'S NOTE (ABOUT THIS BOOK)") === "Eric's Note (About This Book)", 'ebook: sarlavha harflari');
+
+  const t = buildText('x', [{ urlId: 'table-of-contents', title: 'TOC', body: '<p>a</p>' }, { urlId: 'a', title: 'BE PATIENT', body: html }, { urlId: 'b', title: 'EMPTY' }]);
+  ok(t.chapters.length === 1 && t.chapters[0].title === 'Be Patient', 'ebook: mundarija va bo\'sh sahifa tashlanadi');
+  const st = { ...freshState(), done: { '0.0': 1 } };
+  ok(doneShare(t, st) === 1 / t.chapters[0].parts.length, 'ebook: o\'qilgan ulush');
+  ok(localOnly('farobiy.ebook.text.naval') && !localOnly('farobiy.ebook.v1'), 'ebook: matn keshi zaxiraga kirmaydi, holat kiradi');
 }
 if (fails) { console.error(`\n${fails} ta xato`); process.exit(1); }
 {

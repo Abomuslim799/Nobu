@@ -7,6 +7,7 @@ export interface Book {
   cover?: string;            // muqova surati (telefondagi fayl)
   summary?: string;          // umumiy xulosa (o'zingiz yozasiz)
   finished?: boolean;
+  ebook?: string;            // ilova ichida o'qiladigan kitob (features/library/ebook EBOOKS kaliti)
   created: number;
 }
 export interface ReadingSession {
@@ -18,4 +19,7 @@ export interface Quote {
   tags: string[]; fav: boolean; created: number;
 }
 /** Hozir o'qilayotgan kitob (Mutolaa'ga o'tib ketganda ham vaqt yo'qolmasin). */
-export interface ActiveRead { bookId: string; start: number }
+export interface ActiveRead {
+  bookId: string; start: number;
+  secs?: number;             // ilova ichida o'qilganda — faqat faol vaqt (soniya); bo'lmasa start'dan hisoblanadi
+}

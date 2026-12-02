@@ -11,6 +11,7 @@ import { C, R } from '@/core/theme';
 import { useProgress } from '@/store';
 import { Bar, Button, Card, Screen, T, Title } from '@/core/ui/kit';
 import { QuoteCard } from '@/features/library/quote-card';
+import { EBOOKS } from '@/features/library/ebook';
 
 type Tab = 'books' | 'quotes';
 
@@ -32,7 +33,13 @@ export default function Library() {
 }
 
 function Books() {
-  const { data, todayRead } = useProgress();
+  const { data, todayRead, saveBook } = useProgress();
+  const missing = Object.values(EBOOKS).filter((e) => !data.books.some((b) => b.ebook === e.id));
+  const addEbook = (id: string) => {
+    const e = EBOOKS[id];
+    const bookId = saveBook({ title: e.title, author: e.author, lang: e.lang, ebook: e.id });
+    router.push(`/library/book/${bookId}`);
+  };
   const goal = data.settings.readGoal;
   const active = data.activeRead && data.books.find((b) => b.id === data.activeRead!.bookId);
   const minutesOf = (id: string) => data.sessions.filter((x) => x.bookId === id).reduce((a, x) => a + x.minutes, 0);
@@ -56,13 +63,22 @@ function Books() {
 
       <Button label="＋ Kitob qo'shish" onPress={() => router.push('/library/book/new')} />
 
+      {missing.map((e) => (
+        <Pressable key={e.id} onPress={() => addEbook(e.id)}>
+          <Card style={{ borderColor: C.green }}>
+            <T bold>📘 Ilova ichida o'qish: {e.title}</T>
+            <T dim size={13}>{e.author} · EN · qismlarga bo'lingan, belgi, vaqt va Ustoz bilan muhokama. Qo'shish uchun bosing.</T>
+          </Card>
+        </Pressable>
+      ))}
+
       {data.books.length === 0 && <T dim>Hozircha kitob yo'q. Mutolaa'da o'qiyotgan kitobingizni qo'shing.</T>}
       {data.books.map((b) => (
         <Pressable key={b.id} onPress={() => router.push(`/library/book/${b.id}`)}>
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <T bold size={17}>{b.finished ? '✅ ' : ''}{b.title}</T>
+                <T bold size={17}>{b.finished ? '✅ ' : b.ebook ? '📘 ' : ''}{b.title}</T>
                 <T dim>{b.author}</T>
               </View>
               <T dim>{Math.round(b.progress * 100)}%</T>
