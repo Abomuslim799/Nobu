@@ -24,7 +24,9 @@ import { C, PAD } from '@/core/theme';
 import { useProgress } from '@/store';
 import { Button, T } from '@/core/ui/kit';
 import { clock } from '@/features/library/reading';
-import { bookWordId, indexItems, loadGloss, tokenize, type Gloss } from '@/features/library/gloss';
+import {
+  bookWordId, glossProgress, indexItems, loadGloss, onPrep, prepareBook, prepState, readGloss, tokenize, type Gloss,
+} from '@/features/library/gloss';
 import { WordSheet, type CardData } from '@/features/library/word-card';
 import { useVocab } from '@/features/english/vocab/store';
 import { BASES } from '@/features/english/vocab/base';
@@ -88,24 +90,44 @@ export default function Reader() {
   const [glossErr, setGlossErr] = useState('');
   const [glossTry, setGlossTry] = useState(0);
   const curKey = st ? partKey(st.pos.c, st.pos.p) : '';
+
+  // Butun kitob so'zlarini bir marta tayyorlash (birinchi ochilishda): progress va o'tkazib yuborish.
+  const [prepTick, setPrepTick] = useState(0);
+  const [prepCount, setPrepCount] = useState<{ done: number; total: number } | null>(null);
+  const [skipPrep, setSkipPrep] = useState(false);
+  useEffect(() => onPrep(() => setPrepTick((n) => n + 1)), []);
+  useEffect(() => {
+    if (!text || !bookId) return;
+    let live = true;
+    glossProgress(bookId, text).then((p) => {
+      if (!live) return;
+      setPrepCount(p);
+      if (p.done < p.total && !prepState(bookId)?.running && !prepState(bookId)?.error) prepareBook(bookId, text);
+    });
+    return () => { live = false; };
+  }, [text, bookId]);
+  const prepNow = bookId ? prepState(bookId) : undefined;
+  const prepDone = prepNow ? prepNow.done : prepCount?.done ?? 0;
+  const prepTotal = prepNow ? prepNow.total : prepCount?.total ?? 0;
+  const preparing = !!prepCount && prepDone < prepTotal && !skipPrep;
+  const preparingRef = useRef(false);
+  preparingRef.current = preparing;
+
   useEffect(() => {
     if (!text || !st || !bookId || gloss[curKey] || glossErr) return;
     let live = true;
-    const { c, p } = st.pos;
-    const part = text.chapters[c]?.parts[p];
+    const part = text.chapters[st.pos.c]?.parts[st.pos.p];
     if (!part) return;
-    loadGloss(bookId, curKey, partText(part)).then((g) => {
-      if (!live) return;
-      setGloss((x) => ({ ...x, [curKey]: g }));
-      setGlossErr('');
-      // Keyingi qismni oldindan tayyorlab qo'yamiz — o'tganda kutilmaydi.
-      const ch = text.chapters[c];
-      const [nc, np] = p + 1 < ch.parts.length ? [c, p + 1] : [c + 1, 0];
-      const nx = text.chapters[nc]?.parts[np];
-      if (nx) loadGloss(bookId, partKey(nc, np), partText(nx)).catch(() => {});
-    }).catch((e) => live && setGlossErr(e instanceof Error ? e.message : String(e)));
+    const set = (g: Gloss[]) => { if (live) { setGloss((x) => ({ ...x, [curKey]: g })); setGlossErr(''); } };
+    if (prepState(bookId)?.running) {
+      // Tayyorlash ketyapti — ikkinchi so'rov yubormaymiz, shu qism tayyor bo'lishini kutamiz.
+      readGloss(bookId).then((cache) => { if (cache[curKey]) set(cache[curKey]); });
+    } else {
+      loadGloss(bookId, curKey, partText(part)).then(set)
+        .catch((e) => live && setGlossErr(e instanceof Error ? e.message : String(e)));
+    }
     return () => { live = false; };
-  }, [text, st, bookId, curKey, gloss, glossTry, glossErr]);
+  }, [text, st, bookId, curKey, gloss, glossTry, glossErr, prepTick]);
   const glossBy = useMemo(() => new Map((gloss[curKey] ?? []).map((g) => [g.w, g])), [gloss, curKey]);
   const lookup = useCallback((g: Gloss) => index.get(g.l) ?? index.get(g.w), [index]);
   const isKnown = useCallback((g: Gloss) => {
@@ -144,7 +166,7 @@ export default function Reader() {
     if (!book || !mine) return;
     const id = book.id;
     const t = setInterval(() => {
-      const away = AppState.currentState !== 'active' || Date.now() - touched.current > IDLE_MS;
+      const away = AppState.currentState !== 'active' || Date.now() - touched.current > IDLE_MS || preparingRef.current;
       setIdle(away);
       if (away) return;
       secs.current += 1;
@@ -197,6 +219,32 @@ export default function Reader() {
       <View style={[s.root, s.center, { gap: 12 }]}>
         <ActivityIndicator color={C.green} />
         <T dim>Kitob yuklanmoqda (birinchi marta — internet kerak)…</T>
+      </View>
+    );
+  }
+
+  if (preparing) {
+    const share = prepTotal ? prepDone / prepTotal : 0;
+    const left = Math.max(1, Math.ceil(((prepTotal - prepDone) / 3) * 25 / 60));   // ~25 s har 3 qismga
+    return (
+      <View style={[s.root, s.center, { padding: PAD + 8, gap: 16, paddingTop: insets.top }]}>
+        <T bold size={20} style={{ textAlign: 'center' }}>Kitobni tayyorlash</T>
+        <T dim style={{ textAlign: 'center' }}>
+          Nobu har bir qismdagi ot va fe'llarni belgilab chiqmoqda. Bu bir marta qilinadi, keyin hammasi telefonda turadi va internetsiz ishlaydi.
+        </T>
+        <View style={[s.track, { alignSelf: 'stretch', height: 8, borderRadius: 4 }]}>
+          <View style={[s.fill, { height: 8, borderRadius: 4, width: `${Math.round(share * 100)}%` }]} />
+        </View>
+        <T>{prepDone}/{prepTotal} qism · {Math.round(share * 100)}%{prepNow?.running ? ` · ~${left} daq qoldi` : ''}</T>
+        {prepNow?.running && <ActivityIndicator color={C.green} />}
+        {!!prepNow?.error && (
+          <>
+            <T color={C.red} style={{ textAlign: 'center' }}>To'xtadi: {prepNow.error}</T>
+            <Button label="Davom ettirish" onPress={() => bookId && prepareBook(bookId, text)} />
+          </>
+        )}
+        <Button kind="ghost" label="Hozircha o'qish (so'zlar fonda tayyorlanadi)" onPress={() => setSkipPrep(true)} />
+        <Button kind="ghost" label="Orqaga" onPress={() => router.back()} />
       </View>
     );
   }
