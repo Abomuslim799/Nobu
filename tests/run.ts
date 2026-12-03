@@ -29,6 +29,7 @@ import { ALL_CONTENT as DRILL_C } from '@/features/english/drill/content';
 import { decay, fromBox, grade, learned as vLearned, newPlan, reviewOrder } from '@/features/english/vocab/srs';
 import { ITEMS as V_ITEMS, pickNew } from '@/features/english/vocab/base';
 import { makeQuestion } from '@/features/english/vocab/question';
+import { parseGloss, tokenize, norm } from '@/features/library/gloss';
 import { buildText, decode, doneShare, freshState, htmlToBlocks, splitParts, titleCase, wordCount } from '@/features/library/ebook';
 const BOARDS: Record<string, { steps: { say: string; draw: { t: string; ids?: string[]; id?: string }[] }[] }> = { m0: m0b, m1: m1b };
 
@@ -311,6 +312,12 @@ for (const c of DRILL_C) {
   ok(t.chapters.length === 1 && t.chapters[0].title === 'Be Patient', 'ebook: mundarija va bo\'sh sahifa tashlanadi');
   const st = { ...freshState(), done: { '0.0': 1 } };
   ok(doneShare(t, st) === 1 / t.chapters[0].parts.length, 'ebook: o\'qilgan ulush');
+  const gl = parseGloss('Mana: [["Earns","earn","v","/ɜːn/","ishlab topmoq"],["wealth","wealth","n","/welθ/","boylik"],["earns","earn","v","",""],["owner\'s","owner","n","/ˈəʊ.nə/","ega"],["cut","cu');
+  ok(gl.length === 3 && gl[0].w === 'earns' && gl[0].l === 'earn' && gl[2].w === 'owner', `gloss: AI javobi (kesilgan oxiri bilan) ${gl.map((g) => g.w)}`);
+  const toks = tokenize('Wealth grows. It earns while you sleep!', new Map(gl.map((g) => [g.w, g])));
+  ok(toks.length === 2 && toks.map((x) => x.map((t) => t.t).join('')).join('') === 'Wealth grows. It earns while you sleep!', 'gloss: gaplarga bo\'lishda matn yo\'qolmaydi');
+  ok(toks[0][0].g?.l === 'wealth' && toks[1].find((t) => t.t === 'earns')?.g?.l === 'earn' && !toks[1].find((t) => t.t === 'while')?.g, 'gloss: so\'zga kartochka biriktiriladi');
+  ok(norm('Owner’s') === 'owner', 'gloss: egalik va tutuq belgisi');
   ok(localOnly('farobiy.ebook.text.naval') && !localOnly('farobiy.ebook.v1'), 'ebook: matn keshi zaxiraga kirmaydi, holat kiradi');
 }
 if (fails) { console.error(`\n${fails} ta xato`); process.exit(1); }

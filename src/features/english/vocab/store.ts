@@ -10,7 +10,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dayKey } from '@/core/date';
 import { KEYS, readJSON, writeJSON } from '@/core/storage';
 import { useProgress } from '@/store';
-import { ITEMS, myItems, type Item } from '@/features/english/vocab/base';
+import { bookItems, ITEMS, myItems, type Item } from '@/features/english/vocab/base';
+import type { Word } from '@/features/english/data/words';
 import { decay, fromBox, grade, learned, newPlan, type ItemState, type Kind, type Status } from '@/features/english/vocab/srs';
 
 export interface VocabData {
@@ -19,9 +20,10 @@ export interface VocabData {
   enabled: Record<string, boolean>;
   rev: Record<string, Partial<Record<Kind, number>>>;
   migrated: boolean;
+  book: Record<string, Word>;       // kitoblardan qo'shilgan so'zlar (id → karta)
 }
 
-const EMPTY: VocabData = { start: null, states: {}, enabled: {}, rev: {}, migrated: false };
+const EMPTY: VocabData = { start: null, states: {}, enabled: {}, rev: {}, migrated: false, book: {} };
 
 const dayStart = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
 
@@ -47,7 +49,8 @@ export function useVocab() {
     writeJSON(KEYS.vocab, next);
   }, [v, ready, progress.cards]);
 
-  const items: Item[] = useMemo(() => [...ITEMS, ...myItems(progress.myWords)], [progress.myWords]);
+  const book = v?.book;
+  const items: Item[] = useMemo(() => [...ITEMS, ...myItems(progress.myWords), ...bookItems(book ?? {})], [progress.myWords, book]);
 
   const save = useCallback((f: (d: VocabData) => VocabData) => {
     setV((d) => {
@@ -84,9 +87,22 @@ export function useVocab() {
     save((d) => ({ ...d, states: { ...d.states, [id]: { ...(d.states[id] ?? learned()), st, ...(st === 'easy' ? { easySince: Date.now() } : { easySince: undefined }) } } }));
   }, [save]);
 
+  /** Kitobdagi so'z: bazada bo'lmasa "Kitoblardan"ga qo'shiladi; status — bilaman (easy) yoki takrorlashga (hard). */
+  const markBookWord = useCallback((w: Word | null, id: string, st: Status) => {
+    save((d) => {
+      const bookMap = w && !d.book[id] ? { ...d.book, [id]: w } : d.book;
+      const prev = d.states[id];
+      const state = st === 'easy'
+        ? { ...(prev ?? learned()), st, easySince: Date.now() }
+        : { ...(prev ?? learned()), st, easySince: undefined };
+      return { ...d, book: bookMap, states: { ...d.states, [id]: state } };
+    });
+    countCards();
+  }, [save, countCards]);
+
   const setEnabled = useCallback((base: string, on: boolean) => save((d) => ({ ...d, enabled: { ...d.enabled, [base]: on } })), [save]);
 
-  return { v, items, reload, learn, answer, setStatus, setEnabled };
+  return { v, items, reload, learn, answer, setStatus, setEnabled, markBookWord };
 }
 
 /** Bo'lim xulosasi: kunlik yangi reja, bugungi takror, statuslar soni. */

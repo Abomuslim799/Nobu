@@ -4,15 +4,18 @@
  * - Kitob qismlarga bo'lingan (~3–4 daqiqa): pastda ◀ ▶, yuqorida qism ichidagi o'qish chizig'i.
  * - Joy o'zi saqlanadi (bob, qism, aylantirish nuqtasi) — qaytib ochsangiz o'sha joydan.
  * - Taymer faqat FAOL vaqtni sanaydi: ilova fonda bo'lsa yoki 2 daqiqa tegmasangiz — to'xtaydi.
- * - Xatboshini bosib turing: iqtibos qilib saqlash, belgi qo'yish yoki Ustozdan so'rash.
+ * - Qalin so'zlar — hali bilmaganingiz ot va fe'llar: bosilsa kitob orqaga ketadi, so'z kartochkasi chiqadi
+ *   (talaffuz, ovoz, kitobdagi gap, bazadagi misol). Kartochkadan tashqariga bitta teginish — yopadi.
+ * - Gapni bosib turing: gapni yoki xatboshini iqtibos qilish, belgi, Ustozdan so'rash.
+ *   Xatboshini ikki marta bosing — butun xatboshi iqtibos bo'ladi.
  * - Qism oxirida: o'z fikringiz va Ustoz bilan muhokama.
  * Params: c, p — bob va qism (belgidan ochilganda), y — aylantirish nuqtasi.
  */
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Animated, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,13 +24,22 @@ import { C, PAD } from '@/core/theme';
 import { useProgress } from '@/store';
 import { Button, T } from '@/core/ui/kit';
 import { clock } from '@/features/library/reading';
+import { bookWordId, indexItems, loadGloss, tokenize, type Gloss } from '@/features/library/gloss';
+import { WordSheet, type CardData } from '@/features/library/word-card';
+import { useVocab } from '@/features/english/vocab/store';
+import { BASES } from '@/features/english/vocab/base';
+import { decay, STATUS_UI } from '@/features/english/vocab/srs';
+import { CORE_WORDS } from '@/features/english/data/core';
+import { say } from '@/features/english/speak';
 import {
   doneShare, getState, loadText, partKey, readMinutes, saveState, EBOOKS,
-  type EBlock, type EState, type EText,
+  partText, type EBlock, type EState, type EText,
 } from '@/features/library/ebook';
 
 const IDLE_MS = 120_000;                       // shuncha vaqt tegilmasa — o'qimayapti deb hisoblanadi
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
+const KNOWN_CORE = 600;                       // Core'ning eng ko'p ishlatiladigan 600 so'zi — o'zi qalin emas (bossa bo'ladi)
+const CORE_RANK = new Map(CORE_WORDS.map((w, i) => [w.id, i]));
 
 export default function Reader() {
   const insets = useSafeAreaInsets();
@@ -68,6 +80,52 @@ export default function Reader() {
       return next;
     });
   }, [book]);
+
+  // ── So'zlar: ot va fe'llar (Nobu), so'z bazasi, kartochka ──
+  const { v: vocab, items, markBookWord } = useVocab();
+  const index = useMemo(() => indexItems(items), [items]);
+  const [gloss, setGloss] = useState<Record<string, Gloss[]>>({});
+  const [glossErr, setGlossErr] = useState('');
+  const [glossTry, setGlossTry] = useState(0);
+  const curKey = st ? partKey(st.pos.c, st.pos.p) : '';
+  useEffect(() => {
+    if (!text || !st || !bookId || gloss[curKey] || glossErr) return;
+    let live = true;
+    const { c, p } = st.pos;
+    const part = text.chapters[c]?.parts[p];
+    if (!part) return;
+    loadGloss(bookId, curKey, partText(part)).then((g) => {
+      if (!live) return;
+      setGloss((x) => ({ ...x, [curKey]: g }));
+      setGlossErr('');
+      // Keyingi qismni oldindan tayyorlab qo'yamiz — o'tganda kutilmaydi.
+      const ch = text.chapters[c];
+      const [nc, np] = p + 1 < ch.parts.length ? [c, p + 1] : [c + 1, 0];
+      const nx = text.chapters[nc]?.parts[np];
+      if (nx) loadGloss(bookId, partKey(nc, np), partText(nx)).catch(() => {});
+    }).catch((e) => live && setGlossErr(e instanceof Error ? e.message : String(e)));
+    return () => { live = false; };
+  }, [text, st, bookId, curKey, gloss, glossTry, glossErr]);
+  const glossBy = useMemo(() => new Map((gloss[curKey] ?? []).map((g) => [g.w, g])), [gloss, curKey]);
+  const lookup = useCallback((g: Gloss) => index.get(g.l) ?? index.get(g.w), [index]);
+  const isKnown = useCallback((g: Gloss) => {
+    const it = lookup(g);
+    const stt = vocab?.states[it?.id ?? bookWordId(g.l)];
+    if (stt) return decay(stt).st === 'easy';
+    return it ? (CORE_RANK.get(it.id) ?? Infinity) < KNOWN_CORE : false;
+  }, [lookup, vocab]);
+
+  const anim = useRef(new Animated.Value(0)).current;
+  const [card, setCard] = useState<(CardData & { fresh: CardData | null; g: Gloss }) | null>(null);
+  const [sel, setSel] = useState<{ i: number; j: number; text: string } | null>(null);
+  const [toast, setToast] = useState('');
+  const toastT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flash = (m: string) => {
+    setToast(m);
+    if (toastT.current) clearTimeout(toastT.current);
+    toastT.current = setTimeout(() => setToast(''), 1600);
+  };
+  const lastTap = useRef({ at: 0, i: -1 });
 
   // ── Taymer: faqat faol vaqt ──
   const mine = data.activeRead?.bookId === book?.id;
@@ -190,15 +248,52 @@ export default function Reader() {
     if (marked) update((s) => ({ ...s, marks: s.marks.filter((m) => !(m.c === s.pos.c && m.p === s.pos.p)) }));
     else addMark(blockAt(st.pos.y ?? 0));
   };
-  const onLong = (b: EBlock, i: number) => {
+  // ── So'z kartochkasi ──
+  const openCard = (g: Gloss, sentence: string, surface: string) => {
     touch();
-    Alert.alert(b.t.length > 120 ? `${b.t.slice(0, 120)}…` : b.t, undefined, [
-      { text: '❝ Iqtibos qilib saqlash', onPress: () => saveQuote({ text: b.t, author: 'Naval Ravikant', bookId: book.id, tags: ['naval'] }) },
-      { text: '🔖 Shu yerga belgi', onPress: () => addMark(i) },
-      { text: '💬 Ustozdan so\'rash', onPress: () => discuss(b.t) },
-      { text: 'Bekor', style: 'cancel' },
-    ]);
+    const it = lookup(g);
+    const id = it?.id ?? bookWordId(g.l);
+    const stt = vocab?.states[id];
+    const data: CardData = {
+      id, word: it?.word ?? g.l, ipa: it?.ipa ?? g.ipa, pos: g.pos, tr: it?.translation ?? g.tr,
+      example: it?.example, sentence: sentence.trim(), surface,
+      base: it ? BASES.find((b) => b.id === it.base)?.title ?? it.base : null,
+      status: stt ? STATUS_UI[decay(stt).st].label : undefined,
+    };
+    const fresh: CardData | null = it ? null : data;
+    setSel(null);
+    setCard({ ...data, fresh, g });
+    anim.setValue(0);
+    Animated.timing(anim, { toValue: 1, duration: 280, useNativeDriver: true }).start();
+    say(id, 'w', data.word);
   };
+  const closeCard = () => {
+    touch();
+    Animated.timing(anim, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => setCard(null));
+  };
+  const rate = (status: 'easy' | 'hard') => {
+    if (!card) return;
+    const w = card.fresh ? { id: card.id, word: card.word, ipa: card.ipa, translation: card.tr, example: card.sentence, deck: 'book' } : null;
+    markBookWord(w, card.id, status);
+    flash(status === 'easy' ? `✓ ${card.word} — bilaman` : `+ ${card.word} — takrorlashga qo'shildi`);
+    closeCard();
+  };
+
+  // ── Gapni tanlash, iqtibos ──
+  const quote = (t: string) => {
+    saveQuote({ text: t.trim(), author: 'Naval Ravikant', bookId: book.id, tags: ['naval'] });
+    flash('❝ Iqtibos saqlandi');
+  };
+  const onBlockTap = (b: EBlock, i: number) => {
+    touch();
+    const now = Date.now();
+    if (now - lastTap.current.at < 320 && lastTap.current.i === i) {
+      lastTap.current = { at: 0, i: -1 };
+      quote(b.t);
+    } else lastTap.current = { at: now, i };
+  };
+  const anyOpen = !!card || !!sel;
+  const closeAll = () => { if (card) closeCard(); setSel(null); };
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
@@ -216,6 +311,14 @@ export default function Reader() {
       </View>
       <View style={s.track}><View style={[s.fill, { width: `${Math.round(frac * 100)}%` }]} /></View>
 
+      {!gloss[curKey] && (
+        <Pressable onPress={() => { setGlossErr(''); setGlossTry((n) => n + 1); }} disabled={!glossErr} style={{ paddingHorizontal: PAD, paddingTop: 6 }}>
+          <T dim size={12} color={glossErr ? C.red : undefined}>
+            {glossErr ? `So'zlar belgilanmadi: ${glossErr} · qayta urinish uchun bosing` : "Nobu so'zlarni belgilamoqda…"}
+          </T>
+        </Pressable>
+      )}
+
       {menu && (
         <View style={s.menu}>
           <Pressable style={s.menuBtn} onPress={() => update((x) => ({ ...x, font: Math.max(15, x.font - 1) }))}><T bold>A−</T></Pressable>
@@ -229,22 +332,35 @@ export default function Reader() {
 
       {other && <T dim size={12} style={{ paddingHorizontal: PAD }}>Boshqa kitob taymeri ishlayapti — bu o'qish vaqti hisoblanmaydi.</T>}
 
+      <Animated.View style={{ flex: 1, opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.22] }),
+        transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.96] }) }] }}>
       <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={100} onTouchStart={touch}
         onScrollEndDrag={savePlace} onMomentumScrollEnd={savePlace}
         contentContainerStyle={{ paddingHorizontal: PAD + 6, paddingTop: 18, paddingBottom: 40, gap: font * 0.75 }}>
         {st.pos.p === 0 && <Text style={[s.chTitle, { fontFamily: family }]}>{ch.title}</Text>}
         {part.blocks.map((b, i) => (
-          <Pressable key={`${key}-${i}`} delayLongPress={450} onLongPress={() => onLong(b, i)}
-            onLayout={(e) => { ys.current[i] = e.nativeEvent.layout.y; }}>
-            <Text selectable={false} style={[
+          <View key={`${key}-${i}`} onLayout={(e) => { ys.current[i] = e.nativeEvent.layout.y; }}>
+            <Text selectable={false} onPress={() => onBlockTap(b, i)} suppressHighlighting style={[
               { color: C.text, fontSize: font, lineHeight: font * 1.6, fontFamily: family },
               b.k === 'h' && { fontWeight: '700', fontSize: font + 2, marginTop: font * 0.6 },
               b.k === 'q' && s.quote,
               b.k === 'li' && { paddingLeft: 12 },
             ]}>
-              {b.k === 'li' ? '•  ' : ''}{b.t}
+              {b.k === 'li' ? '•  ' : ''}
+              {tokenize(b.t, glossBy).map((sent, j) => {
+                const sentence = sent.map((x) => x.t).join('');
+                return (
+                  <Text key={j} suppressHighlighting
+                    onLongPress={() => { touch(); if (card) closeCard(); setSel({ i, j, text: sentence }); }}
+                    style={sel?.i === i && sel.j === j ? { backgroundColor: C.goldSoft } : undefined}>
+                    {sent.map((tk, k) => (tk.g && b.k !== 'h' && !isKnown(tk.g)
+                      ? <Text key={k} suppressHighlighting style={s.word} onPress={() => openCard(tk.g!, sentence, tk.t)}>{tk.t}</Text>
+                      : tk.t))}
+                  </Text>
+                );
+              })}
             </Text>
-          </Pressable>
+          </View>
         ))}
 
         {/* Qism oxiri: fikr va muhokama */}
@@ -259,6 +375,7 @@ export default function Reader() {
             : <Button label={st.pos.p < ch.parts.length - 1 ? 'Keyingi qism ▶' : 'Keyingi bob ▶'} onPress={next} />}
         </View>
       </ScrollView>
+      </Animated.View>
 
       {/* Pastki panel */}
       <View style={[s.bottom, { paddingBottom: insets.bottom + 6 }]}>
@@ -278,6 +395,28 @@ export default function Reader() {
           <T size={20} color={isLast ? C.cardBorder : C.text}>▶</T>
         </Pressable>
       </View>
+
+      {/* Kartochka yoki tanlov ochiq: tashqariga bitta teginish — faqat yopadi */}
+      {anyOpen && <Pressable style={StyleSheet.absoluteFill} onPress={closeAll} />}
+
+      {card && (
+        <WordSheet card={card} anim={anim} bottom={insets.bottom} onClose={closeCard}
+          onKnow={() => rate('easy')} onLearn={() => rate('hard')} />
+      )}
+
+      {sel && (
+        <View style={[s.selBar, { paddingBottom: insets.bottom + 10 }]}>
+          <T dim size={13} lines={2}>{sel.text.trim()}</T>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Pressable style={s.selBtn} onPress={() => { quote(sel.text); setSel(null); }}><T size={14}>❝ Gapni saqlash</T></Pressable>
+            <Pressable style={s.selBtn} onPress={() => { quote(part.blocks[sel.i].t); setSel(null); }}><T size={14}>❝ Xatboshini</T></Pressable>
+            <Pressable style={s.selBtn} onPress={() => { addMark(sel.i); flash('🔖 Belgi qo\'yildi'); setSel(null); }}><T size={14}>🔖 Belgi</T></Pressable>
+            <Pressable style={s.selBtn} onPress={() => { const t = sel.text; setSel(null); discuss(t.trim()); }}><T size={14}>💬 Ustozdan so'rash</T></Pressable>
+          </View>
+        </View>
+      )}
+
+      {!!toast && <View pointerEvents="none" style={[s.toast, { top: insets.top + 56 }]}><T size={13} color={C.onAccent} bold>{toast}</T></View>}
     </View>
   );
 }
@@ -292,6 +431,11 @@ const s = StyleSheet.create({
   menu: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: PAD, paddingVertical: 10, backgroundColor: C.card },
   menuBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: C.bg, alignItems: 'center' },
   chTitle: { color: C.text, fontSize: 28, fontWeight: '700', lineHeight: 36, marginBottom: 6 },
+  word: { fontWeight: '700', textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: C.green },
+  selBar: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 10, padding: PAD, backgroundColor: C.card,
+    borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: C.cardBorder },
+  selBtn: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.cardBorder },
+  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: C.gold, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14 },
   quote: { borderLeftWidth: 3, borderLeftColor: C.green, paddingLeft: 12, fontStyle: 'italic' },
   endCard: { marginTop: 24, gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder },
   input: { color: C.text, fontSize: 16, padding: 12, minHeight: 80, borderRadius: 12, backgroundColor: C.codeBg,
