@@ -44,6 +44,13 @@ export async function serverBooks(): Promise<ServerBook[]> {
   return (await api<{ books: ServerBook[] }>('/books', undefined, { timeoutMs: 20_000 })).books ?? [];
 }
 
+type SrvState = { ready: boolean; done: number; total: number; running: boolean; error: string };
+/** Sayt serverni to'sib qo'ygan bo'lsa: telefonda bor matnni serverga yuboradi (server so'zlarini tayyorlaydi). */
+export async function uploadBookText(id: string, chapters: EText['chapters']): Promise<SrvState> {
+  const r = await api<Partial<SrvState>>(`/book/${id}/text`, { chapters }, { timeoutMs: 60_000 });
+  return { ready: !!r.ready, done: r.done ?? 0, total: r.total ?? 0, running: true, error: r.error ?? '' };
+}
+
 interface ServerText {
   ready: boolean; done?: number; total?: number; running?: boolean; error?: string;
   id: string; title?: string; author?: string; quote_author?: string;

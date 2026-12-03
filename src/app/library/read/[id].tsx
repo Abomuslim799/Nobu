@@ -25,7 +25,7 @@ import { useProgress } from '@/store';
 import { Button, T } from '@/core/ui/kit';
 import { clock } from '@/features/library/reading';
 import {
-  bookWordId, downloadBook, indexItems, readGloss, tokenize, type Gloss,
+  bookWordId, downloadBook, indexItems, uploadBookText, readGloss, tokenize, type Gloss,
 } from '@/features/library/gloss';
 import { WordSheet, type CardData } from '@/features/library/word-card';
 import { useVocab } from '@/features/english/vocab/store';
@@ -61,6 +61,7 @@ export default function Reader() {
   type Srv = { done: number; total: number; running: boolean; error: string };
   const [srv, setSrv] = useState<Srv | null>(null);          // server hali tayyorlayapti
   const [oldText, setOldText] = useState<EText | null>(null); // avvalgi (so'zsiz) nusxa — kutmasdan o'qish uchun
+  const sent = useRef(false);
   const open = useCallback(async (t: EText) => {
     if (!bookId) return;
     const s = await getState(bookId);
@@ -75,8 +76,13 @@ export default function Reader() {
     try {
       const t = await savedText(ebookId);
       if (t?.server) return open(t);
-      const r = await downloadBook(ebookId);
+      let r = await downloadBook(ebookId);
       if (r.ready) return open((await savedText(ebookId))!);
+      // Sayt serverni to'sib qo'ysa (HTTP 403) — telefondagi matnni serverga beramiz, so'zlarini server tayyorlaydi.
+      if (r.error && t?.chapters.length && !sent.current) {
+        sent.current = true;
+        r = await uploadBookText(ebookId, t.chapters);
+      }
       setOldText(t);
       setSrv(r);
     } catch (e) {
