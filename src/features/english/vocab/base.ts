@@ -20,6 +20,7 @@ export const BASES: Base[] = [
   { id: 'it', title: 'IT', emoji: '💻', color: '#34D399', kind: 'word' },
   { id: 'phrasal', title: 'Phrasal verbs', emoji: '🔗', color: '#F472B6', kind: 'colloc' },
   { id: 'my', title: "Mening so'zlarim", emoji: '✍️', color: '#FB923C', kind: 'both' },
+  { id: 'book', title: 'Kitoblardan', emoji: '📘', color: '#38BDF8', kind: 'word' },
 ];
 
 const key = (w: string) => w.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -43,6 +44,10 @@ export const ITEMS: Item[] = buildItems();
 /** O'zingiz qo'shgan so'zlar (progress → myWords): bir nechta so'zdan iborat bo'lsa — collocation. */
 export const myItems = (my: (Omit<Word, 'deck'> & { id: string })[]): Item[] =>
   my.map((w) => ({ ...w, deck: 'my', base: 'my', kind: w.word.trim().includes(' ') ? 'colloc' : 'word' }));
+
+/** Kitob o'qiyotganda bazada yo'q so'zni bosganingizda qo'shilgan so'zlar (vocab → book). */
+export const bookItems = (book: Record<string, Word>): Item[] =>
+  Object.values(book).map((w) => ({ ...w, deck: 'book', base: 'book', kind: 'word' as const }));
 
 /**
  * Yangi so'zlar: o'rganilmaganlar, yoqilgan bazalardan navbat bilan (round-robin).
