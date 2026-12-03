@@ -11,7 +11,12 @@ import { KEYS, readJSON, writeJSON } from '@/core/storage';
 import type { Item } from '@/features/english/vocab/base';
 import { saveText, type EText } from '@/features/library/ebook';
 
-export interface Gloss { w: string; l: string; pos: 'n' | 'v'; ipa: string; tr: string }
+/** n — ot, v — fe'l (qalin, o'rganiladigan); a — sifat, r — ravish, x — yordamchi va boshqa so'zlar (bosib turilsa). */
+export type Pos = 'n' | 'v' | 'a' | 'r' | 'x';
+export interface Gloss { w: string; l: string; pos: Pos; ipa: string; tr: string }
+export const isStudy = (g: Gloss) => g.pos === 'n' || g.pos === 'v';
+/** Serverdagi belgilash versiyasi — eskisi bo'lsa kitob qayta yuklanadi (3: barcha so'zlar tarjimasi). */
+export const GLOSS_V = 3;
 type Cache = Record<string, Gloss[]>;            // "c.p" → qism so'zlari
 
 /** Taqqoslash kaliti: kichik harf, tutuq belgisi bir xil, egalik "'s" olib tashlangan. */
@@ -26,8 +31,8 @@ export function toGloss(items: unknown): Gloss[] {
     if (!Array.isArray(it) || it.length < 5) continue;
     const [sw, sl, sp, ipa, tr] = it.map((x) => String(x ?? ''));
     const w = norm(sw);
-    const pos = sp.trim().toLowerCase()[0];
-    if (!w || seen.has(w) || !/[a-z]/.test(w) || (pos !== 'n' && pos !== 'v')) continue;
+    const pos = sp.trim().toLowerCase()[0] as Pos;
+    if (!w || seen.has(w) || !/[a-z]/.test(w) || !'nvarx'.includes(pos || '-')) continue;
     seen.add(w);
     out.push({ w, l: norm(sl) || w, pos, ipa: ipa.trim(), tr: tr.trim() });
   }
@@ -54,7 +59,7 @@ export async function uploadBookText(id: string, chapters: EText['chapters']): P
 interface ServerText {
   ready: boolean; done?: number; total?: number; running?: boolean; error?: string;
   id: string; title?: string; author?: string; quote_author?: string;
-  chapters?: EText['chapters']; gloss?: Record<string, unknown>;
+  chapters?: EText['chapters']; gloss?: Record<string, unknown>; gloss_v?: number;
 }
 
 /**
@@ -70,7 +75,7 @@ export async function downloadBook(id: string): Promise<{ ready: boolean; done: 
   for (const [k, v] of Object.entries(r.gloss ?? {})) gloss[k] = toGloss(v);
   await writeJSON(KEYS.ebookGloss(id), gloss);
   await saveText({
-    id, chapters: r.chapters, fetched: Date.now(), server: true,
+    id, chapters: r.chapters, fetched: Date.now(), server: true, glossV: r.gloss_v ?? 0,
     title: r.title, author: r.author, quoteAuthor: r.quote_author,
   });
   const total = r.chapters.reduce((a, c) => a + c.parts.length, 0);

@@ -24,6 +24,7 @@ export interface EText {
   id: string; chapters: EChapter[]; fetched: number;
   title?: string; author?: string; quoteAuthor?: string;
   server?: boolean;                  // serverda tayyorlangan nusxa (so'zlari bilan)
+  glossV?: number;                   // so'zlar belgilash versiyasi (gloss.ts GLOSS_V)
 }
 
 // Matnni bo'lish (HTML → bloklar → ~450 so'zli qismlar) serverda: farobiy_books.py.

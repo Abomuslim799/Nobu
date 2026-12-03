@@ -25,7 +25,7 @@ import { useProgress } from '@/store';
 import { Button, T } from '@/core/ui/kit';
 import { clock } from '@/features/library/reading';
 import {
-  bookWordId, downloadBook, indexItems, uploadBookText, readGloss, tokenize, type Gloss,
+  bookWordId, downloadBook, GLOSS_V, indexItems, isStudy, uploadBookText, readGloss, tokenize, type Gloss,
 } from '@/features/library/gloss';
 import { WordSheet, type CardData } from '@/features/library/word-card';
 import { useVocab } from '@/features/english/vocab/store';
@@ -75,7 +75,7 @@ export default function Reader() {
     setErr('');
     try {
       const t = await savedText(ebookId);
-      if (t?.server) return open(t);
+      if (t?.server && (t.glossV ?? 0) >= GLOSS_V) return open(t);
       let r = await downloadBook(ebookId);
       if (r.ready) return open((await savedText(ebookId))!);
       // Sayt serverni to'sib qo'ysa (HTTP 403) — telefondagi matnni serverga beramiz, so'zlarini server tayyorlaydi.
@@ -283,7 +283,7 @@ export default function Reader() {
     else addMark(blockAt(st.pos.y ?? 0));
   };
   // ── So'z kartochkasi ──
-  const openCard = (g: Gloss, sentence: string, surface: string) => {
+  const openCard = (g: Gloss, sentence: string, surface: string, para?: { i: number; text: string }) => {
     touch();
     const it = lookup(g);
     const id = it?.id ?? bookWordId(g.l);
@@ -293,6 +293,7 @@ export default function Reader() {
       example: it?.example, sentence: sentence.trim(), surface,
       base: it ? BASES.find((b) => b.id === it.base)?.title ?? it.base : null,
       status: stt ? STATUS_UI[decay(stt).st].label : undefined,
+      para: para?.text,
     };
     const fresh: CardData | null = it ? null : data;
     setSel(null);
@@ -379,9 +380,16 @@ export default function Reader() {
                   <Text key={j} suppressHighlighting
                     onLongPress={() => { touch(); if (card) closeCard(); setSel({ i, j, text: sentence }); }}
                     style={sel?.i === i && sel.j === j ? { backgroundColor: C.goldSoft } : undefined}>
-                    {sent.map((tk, k) => (tk.g && b.k !== 'h' && !isKnown(tk.g)
-                      ? <Text key={k} suppressHighlighting style={s.word} onPress={() => openCard(tk.g!, sentence, tk.t)}>{tk.t}</Text>
-                      : tk.t))}
+                    {sent.map((tk, k) => {
+                      if (!tk.g) return tk.t;
+                      // Ot/fe'l (bilmaganingiz) — qalin, bosilsa kartochka. Har qanday so'z — bosib turilsa tarjima.
+                      const bold = isStudy(tk.g) && b.k !== 'h' && !isKnown(tk.g);
+                      return (
+                        <Text key={k} suppressHighlighting style={bold ? s.word : undefined}
+                          onPress={bold ? () => openCard(tk.g!, sentence, tk.t, { i, text: b.t }) : undefined}
+                          onLongPress={() => openCard(tk.g!, sentence, tk.t, { i, text: b.t })}>{tk.t}</Text>
+                      );
+                    })}
                   </Text>
                 );
               })}
@@ -427,7 +435,9 @@ export default function Reader() {
 
       {card && (
         <WordSheet card={card} anim={anim} bottom={insets.bottom} onClose={closeCard}
-          onKnow={() => rate('easy')} onLearn={() => rate('hard')} />
+          onKnow={() => rate('easy')} onLearn={() => rate('hard')}
+          onQuote={(t) => { quote(t); closeCard(); }}
+          onAsk={(t) => { closeCard(); discuss(t.trim()); }} />
       )}
 
       {sel && (
