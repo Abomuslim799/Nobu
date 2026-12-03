@@ -55,6 +55,8 @@ jobs:
       - name: Testlar (fizika, darslar, savollar, FR, xotira)
         run: npm test
       - name: Nashr
-        run: npx eas-cli@latest update --branch main --message "v${EXPO_PUBLIC_VERSION} — ${{ github.event.head_commit.message || 'manual' }}" --non-interactive
+        # Commit matni env orqali: ichidagi " ' $ belgilar buyruqni buzmaydi
+        run: npx eas-cli@latest update --branch main --message "v${EXPO_PUBLIC_VERSION} — ${MSG}" --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          MSG: ${{ github.event.head_commit.message || 'manual' }}
