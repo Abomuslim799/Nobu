@@ -296,8 +296,8 @@ for (const c of DRILL_C) {
   ok(posLabel(t, { c: 0, p: 1 }) === '1-bob (Be Patient) · 2/2', 'ebook: joy yozuvi');
   ok(readMinutes(450) === 3 && readMinutes(10) === 1, 'ebook: o\'qish vaqti');
   const gl = toGloss([['Earns', 'earn', 'v', '/ɜːn/', 'ishlab topmoq'], ['wealth', 'wealth', 'noun', '/welθ/', 'boylik'], ['earns', 'earn', 'v', '', ''],
-    ["owner's", 'owner', 'n', '/ˈəʊ.nə/', 'ega'], ['bad'], ['quickly', 'quickly', 'adv', '', ''], 'x']);
-  ok(gl.length === 3 && gl[0].w === 'earns' && gl[0].l === 'earn' && gl[1].pos === 'n' && gl[2].w === 'owner', `gloss: server javobi tekshiriladi ${gl.map((g) => g.w)}`);
+    ["owner's", 'owner', 'n', '/ˈəʊ.nə/', 'ega'], ['bad'], ['quickly', 'quickly', 'z', '', ''], ['very', 'very', 'r', '/ˈveri/', 'juda'], 'x']);
+  ok(gl.length === 4 && gl[3].pos === 'r' && gl[0].w === 'earns' && gl[0].l === 'earn' && gl[1].pos === 'n' && gl[2].w === 'owner', `gloss: server javobi tekshiriladi ${gl.map((g) => g.w)}`);
   ok(toGloss(null).length === 0 && toGloss({}).length === 0, 'gloss: buzuq javob yiqitmaydi');
   const toks = tokenize('Wealth grows. It earns while you sleep!', new Map(gl.map((g) => [g.w, g])));
   ok(toks.length === 2 && toks.map((x) => x.map((t) => t.t).join('')).join('') === 'Wealth grows. It earns while you sleep!', 'gloss: gaplarga bo\'lishda matn yo\'qolmaydi');

@@ -9,25 +9,30 @@ import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react
 import { C, PAD } from '@/core/theme';
 import { T } from '@/core/ui/kit';
 import { say } from '@/features/english/speak';
+import type { Pos } from '@/features/library/gloss';
+
+const POS: Record<Pos, string> = { n: 'ot', v: "fe'l", a: 'sifat', r: 'ravish', x: "so'z" };
 
 export interface CardData {
   id: string;                 // so'z bazasidagi id (yoki bk-<so'z> — hali bazada yo'q)
   word: string;
   ipa?: string;
-  pos: 'n' | 'v';
+  pos: Pos;
   tr: string;
   example?: string;           // bazadagi misol
   sentence: string;           // kitobdagi gap
   surface: string;            // gapdagi ko'rinishi (ajratib ko'rsatish uchun)
   base: string | null;        // bazada bo'lsa — qaysi bazada; null — yangi so'z
   status?: string;            // o'rganilgan bo'lsa — holati
+  para?: string;              // butun xatboshi (iqtibos uchun)
 }
 
 const SERIF = 'Georgia';
 
-export function WordSheet({ card, anim, bottom, onClose, onKnow, onLearn }: {
+export function WordSheet({ card, anim, bottom, onClose, onKnow, onLearn, onQuote, onAsk }: {
   card: CardData; anim: Animated.Value; bottom: number;
   onClose: () => void; onKnow: () => void; onLearn: () => void;
+  onQuote: (text: string) => void; onAsk: (text: string) => void;
 }) {
   const drag = useRef(new Animated.Value(0)).current;
   const pan = useRef(PanResponder.create({
@@ -60,7 +65,7 @@ export function WordSheet({ card, anim, bottom, onClose, onKnow, onLearn }: {
       </View>
 
       <View style={[s.row, { gap: 8, marginVertical: 10, flexWrap: 'wrap' }]}>
-        <Text style={[s.chip, { color: C.green, backgroundColor: C.greenSoft }]}>{card.pos === 'v' ? "fe'l" : 'ot'}</Text>
+        <Text style={[s.chip, { color: C.green, backgroundColor: C.greenSoft }]}>{POS[card.pos]}</Text>
         <Text style={[s.chip, isNew ? { color: C.green, backgroundColor: C.greenSoft } : { color: C.gold, backgroundColor: C.goldSoft }]}>
           {isNew ? "Yangi so'z" : `Bazada bor · ${card.base}`}
         </Text>
@@ -85,6 +90,14 @@ export function WordSheet({ card, anim, bottom, onClose, onKnow, onLearn }: {
         </>
       )}
 
+      <View style={[s.row, { gap: 8, marginBottom: 10, flexWrap: 'wrap' }]}>
+        <Pressable style={s.mini} onPress={() => onQuote(card.sentence)}><T size={13}>❝ Gapni saqlash</T></Pressable>
+        {!!card.para && card.para !== card.sentence && (
+          <Pressable style={s.mini} onPress={() => onQuote(card.para!)}><T size={13}>❝ Xatboshini</T></Pressable>
+        )}
+        <Pressable style={s.mini} onPress={() => onAsk(card.sentence)}><T size={13}>💬 Ustozdan so'rash</T></Pressable>
+      </View>
+
       <View style={[s.row, { gap: 10, marginTop: 4 }]}>
         <Pressable style={s.btn} onPress={onKnow}><T bold>Bilaman</T></Pressable>
         <Pressable style={[s.btn, s.btnMain]} onPress={onLearn}><T bold color={C.onAccent}>+ Takrorlashga</T></Pressable>
@@ -105,4 +118,5 @@ const s = StyleSheet.create({
   sent: { flex: 1, color: C.text, fontSize: 16, lineHeight: 24, fontFamily: SERIF },
   btn: { flex: 1, paddingVertical: 13, borderRadius: 14, alignItems: 'center', borderWidth: 1, borderColor: C.cardBorder },
   btnMain: { backgroundColor: C.green, borderColor: C.green },
+  mini: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: C.cardBorder },
 });
