@@ -1,15 +1,15 @@
 /**
  * gloss.ts — kitob qismidagi ot va fe'llar: qaysi so'z qalin, bosilganda qaysi kartochka.
  *
- * Har qism birinchi ochilganda Nobu (server /tutor) matndagi ot va fe'llarni bir marta ajratadi:
- *   [ko'rinish, lug'aviy shakl, n|v, IPA, o'zbekcha]. Natija telefonda saqlanadi — qayta so'ralmaydi.
+ * Server (farobiy_books.py) har qismdagi ot va fe'llarni oldindan ajratib qo'yadi:
+ *   [ko'rinish, lug'aviy shakl, n|v, IPA, o'zbekcha]. Telefon kitob bilan birga bir marta yuklab oladi.
  * Kartochka avval so'z bazasidan (Core, filmlar, o'z so'zlaringiz, kitoblardan) olinadi — takrorlanmaydi;
  * bazada yo'q so'z bosilsa, "Kitoblardan" bazasiga yangi so'z sifatida qo'shiladi.
  */
 import { api } from '@/core/server';
 import { KEYS, readJSON, writeJSON } from '@/core/storage';
 import type { Item } from '@/features/english/vocab/base';
-import { partKey, partText, type EText } from '@/features/library/ebook';
+import { saveText, type EText } from '@/features/library/ebook';
 
 export interface Gloss { w: string; l: string; pos: 'n' | 'v'; ipa: string; tr: string }
 type Cache = Record<string, Gloss[]>;            // "c.p" → qism so'zlari
@@ -34,76 +34,40 @@ export function toGloss(items: unknown): Gloss[] {
   return out;
 }
 
-const BATCH = 3;                                  // bitta so'rovda nechta qism
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function fetchBatch(texts: string[]): Promise<Gloss[][]> {
-  let last: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const r = await api<{ parts: unknown[] }>('/gloss', { parts: texts }, { timeoutMs: 170_000 });
-      return texts.map((_, i) => toGloss(r.parts?.[i]));
-    } catch (e) {
-      last = e;
-      await sleep(4000 * (attempt + 1));        // Gemini band bo'lsa — biroz kutib qayta
-    }
-  }
-  throw last instanceof Error ? last : new Error(String(last));
-}
-
 export const readGloss = (bookId: string) => readJSON<Cache>(KEYS.ebookGloss(bookId), {});
 
-/** Kitobning hamma qismlari ro'yxati (tartib bilan). */
-const allKeys = (text: EText) => text.chapters.flatMap((c, ci) => c.parts.map((p, pi) => ({ key: partKey(ci, pi), part: p })));
+// ── Serverdan: katalog, holat, yuklab olish ──────────────────────────────────
+export interface ServerBook { id: string; title: string; author: string; lang: 'en'; ready: boolean; done: number; total: number; running: boolean; error: string }
 
-export async function glossProgress(bookId: string, text: EText) {
-  const cache = await readGloss(bookId);
-  const keys = allKeys(text);
-  return { done: keys.filter((k) => cache[k.key]).length, total: keys.length };
+/** Serverdagi kitoblar (yangi kitob qo'shilsa — kutubxonada o'zi chiqadi). */
+export async function serverBooks(): Promise<ServerBook[]> {
+  return (await api<{ books: ServerBook[] }>('/books', undefined, { timeoutMs: 20_000 })).books ?? [];
 }
 
-// ── Butun kitobni bir marta tayyorlash (ekran yopilsa ham davom etadi) ──
-export interface Prep { running: boolean; done: number; total: number; error: string }
-const prep: Record<string, Prep> = {};
-const subs = new Set<() => void>();
-const emit = () => subs.forEach((f) => f());
-export const prepState = (bookId: string): Prep | undefined => prep[bookId];
-export const onPrep = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+interface ServerText {
+  ready: boolean; done?: number; total?: number; running?: boolean; error?: string;
+  id: string; title?: string; author?: string; quote_author?: string;
+  chapters?: EText['chapters']; gloss?: Record<string, unknown>;
+}
 
-export async function prepareBook(bookId: string, text: EText): Promise<void> {
-  if (prep[bookId]?.running) return;
-  const ck = KEYS.ebookGloss(bookId);
-  const keys = allKeys(text);
-  const cache = await readGloss(bookId);
-  const todo = keys.filter((k) => !cache[k.key]);
-  prep[bookId] = { running: true, done: keys.length - todo.length, total: keys.length, error: '' };
-  emit();
-  try {
-    for (let i = 0; i < todo.length; i += BATCH) {
-      const batch = todo.slice(i, i + BATCH);
-      const res = await fetchBatch(batch.map((k) => partText(k.part)));
-      const fresh = await readGloss(bookId);
-      batch.forEach((k, j) => { if (res[j].length) fresh[k.key] = res[j]; });
-      await writeJSON(ck, fresh);
-      prep[bookId] = { ...prep[bookId], done: prep[bookId].done + batch.filter((_, j) => res[j].length).length };
-      emit();
-    }
-    prep[bookId] = { ...prep[bookId], running: false };
-  } catch (e) {
-    prep[bookId] = { ...prep[bookId], running: false, error: e instanceof Error ? e.message : String(e) };
+/**
+ * Serverdan kitobni so'raydi: tayyor bo'lsa — matn va so'zlarni telefonga yozadi;
+ * tayyor bo'lmasa — server qancha tayyorlaganini qaytaradi (server o'zi fonda davom etadi).
+ */
+export async function downloadBook(id: string): Promise<{ ready: boolean; done: number; total: number; running: boolean; error: string }> {
+  const r = await api<ServerText>(`/book/${id}`, undefined, { timeoutMs: 120_000 });
+  if (!r.ready || !r.chapters?.length) {
+    return { ready: false, done: r.done ?? 0, total: r.total ?? 0, running: !!r.running, error: r.error ?? '' };
   }
-  emit();
-}
-
-/** Bitta qism (tayyorlash tugamagan bo'lsa — shu qismni alohida so'raydi). */
-export async function loadGloss(bookId: string, key: string, text: string): Promise<Gloss[]> {
-  const cache = await readGloss(bookId);
-  if (cache[key]?.length) return cache[key];
-  const [list] = await fetchBatch([text]);
-  if (!list.length) throw new Error("so'zlar topilmadi");
-  const fresh = await readGloss(bookId);
-  await writeJSON(KEYS.ebookGloss(bookId), { ...fresh, [key]: list });
-  return list;
+  const gloss: Cache = {};
+  for (const [k, v] of Object.entries(r.gloss ?? {})) gloss[k] = toGloss(v);
+  await writeJSON(KEYS.ebookGloss(id), gloss);
+  await saveText({
+    id, chapters: r.chapters, fetched: Date.now(), server: true,
+    title: r.title, author: r.author, quoteAuthor: r.quote_author,
+  });
+  const total = r.chapters.reduce((a, c) => a + c.parts.length, 0);
+  return { ready: true, done: total, total, running: false, error: '' };
 }
 
 /** Qism ichidagi bloklarni ko'rsatish: so'zlar va oraliqlar. */

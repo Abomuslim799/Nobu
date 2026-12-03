@@ -25,7 +25,7 @@ import { useProgress } from '@/store';
 import { Button, T } from '@/core/ui/kit';
 import { clock } from '@/features/library/reading';
 import {
-  bookWordId, glossProgress, indexItems, loadGloss, onPrep, prepareBook, prepState, readGloss, tokenize, type Gloss,
+  bookWordId, downloadBook, indexItems, readGloss, tokenize, type Gloss,
 } from '@/features/library/gloss';
 import { WordSheet, type CardData } from '@/features/library/word-card';
 import { useVocab } from '@/features/english/vocab/store';
@@ -34,8 +34,8 @@ import { decay, STATUS_UI } from '@/features/english/vocab/srs';
 import { CORE_WORDS } from '@/features/english/data/core';
 import { say } from '@/features/english/speak';
 import {
-  doneShare, getState, loadText, partKey, readMinutes, saveState, EBOOKS,
-  partText, type EBlock, type EState, type EText,
+  doneShare, getState, partKey, readMinutes, savedText, saveState,
+  type EBlock, type EState, type EText,
 } from '@/features/library/ebook';
 
 const IDLE_MS = 120_000;                       // shuncha vaqt tegilmasa — o'qimayapti deb hisoblanadi
@@ -48,7 +48,6 @@ export default function Reader() {
   const params = useLocalSearchParams<{ id: string; c?: string; p?: string; y?: string }>();
   const { data, startReading, tickReading, saveBook, saveQuote } = useProgress();
   const book = data.books.find((b) => b.id === params.id);
-  const info = book?.ebook ? EBOOKS[book.ebook] : undefined;
 
   const [text, setText] = useState<EText | null>(null);
   const [st, setSt] = useState<EState | null>(null);
@@ -56,23 +55,41 @@ export default function Reader() {
   const [menu, setMenu] = useState(false);
   const [frac, setFrac] = useState(0);         // qism ichida qancha o'qildi (0..1)
 
-  // ── Yuklash ──
+  // ── Yuklash: kitobni server tayyorlaydi, telefon tayyor nusxani bir marta yuklab oladi ──
   const ebookId = book?.ebook;
   const bookId = book?.id;
-  const load = useCallback(async (refresh = false) => {
-    if (!ebookId || !bookId) return;
+  type Srv = { done: number; total: number; running: boolean; error: string };
+  const [srv, setSrv] = useState<Srv | null>(null);          // server hali tayyorlayapti
+  const [oldText, setOldText] = useState<EText | null>(null); // avvalgi (so'zsiz) nusxa — kutmasdan o'qish uchun
+  const open = useCallback(async (t: EText) => {
+    if (!bookId) return;
+    const s = await getState(bookId);
+    if (params.c !== undefined) s.pos = { c: Number(params.c) || 0, p: Number(params.p) || 0, y: Number(params.y) || 0 };
+    s.pos.c = Math.min(s.pos.c, t.chapters.length - 1);
+    s.pos.p = Math.min(s.pos.p, t.chapters[s.pos.c].parts.length - 1);
+    setSrv(null); setText(t); setSt(s);
+  }, [bookId, params.c, params.p, params.y]);
+  const load = useCallback(async () => {
+    if (!ebookId) return;
     setErr('');
     try {
-      const [t, s] = await Promise.all([loadText(ebookId, { refresh }), getState(bookId)]);
-      if (params.c !== undefined) s.pos = { c: Number(params.c) || 0, p: Number(params.p) || 0, y: Number(params.y) || 0 };
-      s.pos.c = Math.min(s.pos.c, t.chapters.length - 1);
-      s.pos.p = Math.min(s.pos.p, t.chapters[s.pos.c].parts.length - 1);
-      setText(t); setSt(s);
+      const t = await savedText(ebookId);
+      if (t?.server) return open(t);
+      const r = await downloadBook(ebookId);
+      if (r.ready) return open((await savedText(ebookId))!);
+      setOldText(t);
+      setSrv(r);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
-  }, [ebookId, bookId, params.c, params.p, params.y]);
+  }, [ebookId, open]);
   useEffect(() => { load(); }, [load]);
+  // Server tayyorlayotgan bo'lsa — har 6 soniyada holatini so'raymiz; tayyor bo'lishi bilan yuklab olamiz.
+  useEffect(() => {
+    if (!srv || !ebookId) return;
+    const t = setTimeout(() => { load(); }, 6000);
+    return () => clearTimeout(t);
+  }, [srv, ebookId, load]);
 
   const update = useCallback((f: (s: EState) => EState) => {
     setSt((old) => {
@@ -83,51 +100,18 @@ export default function Reader() {
     });
   }, [book]);
 
-  // ── So'zlar: ot va fe'llar (Nobu), so'z bazasi, kartochka ──
+  // ── So'zlar: ot va fe'llar (serverdan kitob bilan keladi), so'z bazasi, kartochka ──
   const { v: vocab, items, markBookWord } = useVocab();
   const index = useMemo(() => indexItems(items), [items]);
   const [gloss, setGloss] = useState<Record<string, Gloss[]>>({});
-  const [glossErr, setGlossErr] = useState('');
-  const [glossTry, setGlossTry] = useState(0);
   const curKey = st ? partKey(st.pos.c, st.pos.p) : '';
-
-  // Butun kitob so'zlarini bir marta tayyorlash (birinchi ochilishda): progress va o'tkazib yuborish.
-  const [prepTick, setPrepTick] = useState(0);
-  const [prepCount, setPrepCount] = useState<{ done: number; total: number } | null>(null);
-  const [skipPrep, setSkipPrep] = useState(false);
-  useEffect(() => onPrep(() => setPrepTick((n) => n + 1)), []);
   useEffect(() => {
-    if (!text || !bookId) return;
-    let live = true;
-    glossProgress(bookId, text).then((p) => {
-      if (!live) return;
-      setPrepCount(p);
-      if (p.done < p.total && !prepState(bookId)?.running && !prepState(bookId)?.error) prepareBook(bookId, text);
-    });
-    return () => { live = false; };
-  }, [text, bookId]);
-  const prepNow = bookId ? prepState(bookId) : undefined;
-  const prepDone = prepNow ? prepNow.done : prepCount?.done ?? 0;
-  const prepTotal = prepNow ? prepNow.total : prepCount?.total ?? 0;
-  const preparing = !!prepCount && prepDone < prepTotal && !skipPrep;
+    if (!text?.server || !ebookId) return;
+    readGloss(ebookId).then(setGloss);
+  }, [text, ebookId]);
+  const preparing = !!srv;
   const preparingRef = useRef(false);
   preparingRef.current = preparing;
-
-  useEffect(() => {
-    if (!text || !st || !bookId || gloss[curKey] || glossErr) return;
-    let live = true;
-    const part = text.chapters[st.pos.c]?.parts[st.pos.p];
-    if (!part) return;
-    const set = (g: Gloss[]) => { if (live) { setGloss((x) => ({ ...x, [curKey]: g })); setGlossErr(''); } };
-    if (prepState(bookId)?.running) {
-      // Tayyorlash ketyapti — ikkinchi so'rov yubormaymiz, shu qism tayyor bo'lishini kutamiz.
-      readGloss(bookId).then((cache) => { if (cache[curKey]) set(cache[curKey]); });
-    } else {
-      loadGloss(bookId, curKey, partText(part)).then(set)
-        .catch((e) => live && setGlossErr(e instanceof Error ? e.message : String(e)));
-    }
-    return () => { live = false; };
-  }, [text, st, bookId, curKey, gloss, glossTry, glossErr, prepTick]);
   const glossBy = useMemo(() => new Map((gloss[curKey] ?? []).map((g) => [g.w, g])), [gloss, curKey]);
   const lookup = useCallback((g: Gloss) => index.get(g.l) ?? index.get(g.w), [index]);
   const isKnown = useCallback((g: Gloss) => {
@@ -202,49 +186,45 @@ export default function Reader() {
     update((s) => ({ ...s, pos: { ...s.pos, y } }));
   };
 
-  if (!book || !info) {
+  if (!book || !ebookId) {
     return <View style={[s.root, s.center]}><T>Kitob topilmadi.</T><Button kind="ghost" label="Orqaga" onPress={() => router.back()} /></View>;
   }
   if (err) {
     return (
       <View style={[s.root, s.center, { padding: PAD, gap: 12 }]}>
         <T color={C.red}>{err}</T>
-        <Button label="Qayta urinish" onPress={() => load(true)} />
+        <Button label="Qayta urinish" onPress={() => load()} />
         <Button kind="ghost" label="Orqaga" onPress={() => router.back()} />
       </View>
     );
   }
+  if (srv) {
+    const share = srv.total ? srv.done / srv.total : 0;
+    const left = Math.max(1, Math.ceil(((srv.total - srv.done) / 3) * 30 / 60));   // ~30 s har 3 qismga
+    return (
+      <View style={[s.root, s.center, { padding: PAD + 8, gap: 16, paddingTop: insets.top }]}>
+        <T bold size={20} style={{ textAlign: 'center' }}>Server kitobni tayyorlamoqda</T>
+        <T dim style={{ textAlign: 'center' }}>
+          Server matnni qismlarga bo'lib, har biridagi ot va fe'llarni belgilayapti. Bu serverda bir marta qilinadi —
+          ilovani yopsangiz ham davom etadi. Tayyor bo'lishi bilan kitob telefonga bir marta yuklanadi.
+        </T>
+        <View style={[s.track, { alignSelf: 'stretch', height: 8, borderRadius: 4 }]}>
+          <View style={[s.fill, { height: 8, borderRadius: 4, width: `${Math.round(share * 100)}%` }]} />
+        </View>
+        <T>{srv.total ? `${srv.done}/${srv.total} qism · ${Math.round(share * 100)}%` : 'Matn yuklanmoqda…'}{srv.running && srv.total ? ` · ~${left} daq` : ''}</T>
+        {srv.running && <ActivityIndicator color={C.green} />}
+        {!!srv.error && <T color={C.red} style={{ textAlign: 'center' }}>Serverda xato: {srv.error} — server qayta urinadi.</T>}
+        {oldText && <Button kind="ghost" label="Hozircha so'zlarsiz o'qish" onPress={() => open(oldText)} />}
+        <Button kind="ghost" label="Orqaga" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
   if (!text || !st) {
     return (
       <View style={[s.root, s.center, { gap: 12 }]}>
         <ActivityIndicator color={C.green} />
         <T dim>Kitob yuklanmoqda (birinchi marta — internet kerak)…</T>
-      </View>
-    );
-  }
-
-  if (preparing) {
-    const share = prepTotal ? prepDone / prepTotal : 0;
-    const left = Math.max(1, Math.ceil(((prepTotal - prepDone) / 3) * 25 / 60));   // ~25 s har 3 qismga
-    return (
-      <View style={[s.root, s.center, { padding: PAD + 8, gap: 16, paddingTop: insets.top }]}>
-        <T bold size={20} style={{ textAlign: 'center' }}>Kitobni tayyorlash</T>
-        <T dim style={{ textAlign: 'center' }}>
-          Nobu har bir qismdagi ot va fe'llarni belgilab chiqmoqda. Bu bir marta qilinadi, keyin hammasi telefonda turadi va internetsiz ishlaydi.
-        </T>
-        <View style={[s.track, { alignSelf: 'stretch', height: 8, borderRadius: 4 }]}>
-          <View style={[s.fill, { height: 8, borderRadius: 4, width: `${Math.round(share * 100)}%` }]} />
-        </View>
-        <T>{prepDone}/{prepTotal} qism · {Math.round(share * 100)}%{prepNow?.running ? ` · ~${left} daq qoldi` : ''}</T>
-        {prepNow?.running && <ActivityIndicator color={C.green} />}
-        {!!prepNow?.error && (
-          <>
-            <T color={C.red} style={{ textAlign: 'center' }}>To'xtadi: {prepNow.error}</T>
-            <Button label="Davom ettirish" onPress={() => bookId && prepareBook(bookId, text)} />
-          </>
-        )}
-        <Button kind="ghost" label="Hozircha o'qish (so'zlar fonda tayyorlanadi)" onPress={() => setSkipPrep(true)} />
-        <Button kind="ghost" label="Orqaga" onPress={() => router.back()} />
       </View>
     );
   }
@@ -329,7 +309,7 @@ export default function Reader() {
 
   // ── Gapni tanlash, iqtibos ──
   const quote = (t: string) => {
-    saveQuote({ text: t.trim(), author: 'Naval Ravikant', bookId: book.id, tags: ['naval'] });
+    saveQuote({ text: t.trim(), author: text.quoteAuthor ?? book.author ?? '', bookId: book.id, tags: [ebookId] });
     flash('❝ Iqtibos saqlandi');
   };
   const onBlockTap = (b: EBlock, i: number) => {
@@ -358,14 +338,6 @@ export default function Reader() {
         <Pressable onPress={toggleMark} hitSlop={10} style={s.iconBtn}><T size={18} color={marked ? C.green : C.dim}>{marked ? '★' : '☆'}</T></Pressable>
       </View>
       <View style={s.track}><View style={[s.fill, { width: `${Math.round(frac * 100)}%` }]} /></View>
-
-      {!gloss[curKey] && (
-        <Pressable onPress={() => { setGlossErr(''); setGlossTry((n) => n + 1); }} disabled={!glossErr} style={{ paddingHorizontal: PAD, paddingTop: 6 }}>
-          <T dim size={12} color={glossErr ? C.red : undefined}>
-            {glossErr ? `So'zlar belgilanmadi: ${glossErr} · qayta urinish uchun bosing` : "Nobu so'zlarni belgilamoqda…"}
-          </T>
-        </Pressable>
-      )}
 
       {menu && (
         <View style={s.menu}>
