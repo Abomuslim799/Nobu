@@ -17,7 +17,7 @@ import { clock, openMutolaa } from '@/features/library/reading';
 import { Bar, Button, Card, T } from '@/core/ui/kit';
 import { QuoteCard } from '@/features/library/quote-card';
 import {
-  getState, loadText, partKey, posLabel, readMinutes, saveState, type EState, type EText,
+  getState, loadText, partKey, posLabel, readMinutes, savedText, saveState, type EState, type EText,
 } from '@/features/library/ebook';
 
 export default function BookScreen() {
@@ -222,8 +222,8 @@ function EbookPanel({ book }: { book: Book }) {
 
   useFocusEffect(useCallback(() => {
     let live = true;
-    Promise.all([loadText(book.ebook!), getState(book.id)])
-      .then(([t, s2]) => { if (live) { setText(t); setSt(s2); setErr(''); } })
+    Promise.all([savedText(book.ebook!), getState(book.id)])
+      .then(([t, s2]) => { if (live) { setText(t?.server ? t : null); setSt(s2); setErr(''); } })
       .catch((e) => live && setErr(e instanceof Error ? e.message : String(e)));
     return () => { live = false; };
   }, [book.ebook, book.id]));
@@ -235,7 +235,7 @@ function EbookPanel({ book }: { book: Book }) {
   if (err) return (
     <Card style={{ gap: 8 }}>
       <T color={C.red}>{err}</T>
-      <Button kind="ghost" label="Qayta urinish" onPress={() => { setErr(''); loadText(book.ebook!, { refresh: true }).then(setText).catch((e) => setErr(String(e?.message ?? e))); }} />
+      <Button kind="ghost" label="Qayta urinish" onPress={() => { setErr(''); savedText(book.ebook!).then(setText).catch((e) => setErr(String(e?.message ?? e))); }} />
     </Card>
   );
   if (!text || !st) return <Button label="📖 O'qishni boshlash" onPress={() => read()} disabled={readingOther} />;

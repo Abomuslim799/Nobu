@@ -32,14 +32,14 @@ export const KEYS = {
   v2: (topic: string) => `farobiy.v2.${topic}`,   // v2 dars: o'tilgan rejimlar, Feynman bahosi
   v2feyn: 'farobiy.v2.feyn',                      // + .<kun> — kunlik Feynman sessiyalari soni
   ebook: 'farobiy.ebook.v1',                      // ilova ichidagi kitoblar: joy, belgilar, qism fikrlari
-  ebookGloss: (book: string) => `farobiy.ebook.gloss.${book}`, // qism → ot/fe'llar (Nobu bir marta ajratadi)
+  ebookGloss: (book: string) => `farobiy.ebook.gloss.${book}`, // qism → ot/fe'llar (serverdan kitob bilan; zaxiraga kirmaydi)
   ebookText: (book: string) => `farobiy.ebook.text.${book}`,   // kitob matni keshi (saytdan qayta yuklanadi — zaxiraga kirmaydi)
 } as const;
 
 /** Zaxiraga kirmaydigan kalitlar (qurilmaga xos). */
 export const LOCAL_ONLY = new Set<string>([KEYS.server, KEYS.backupLast]);
 /** Kalit zaxiraga kirmaydimi: qurilmaga xos yoki qayta yuklanadigan kesh. */
-export const localOnly = (key: string) => LOCAL_ONLY.has(key) || key.startsWith('farobiy.ebook.text.');
+export const localOnly = (key: string) => LOCAL_ONLY.has(key) || key.startsWith('farobiy.ebook.text.') || key.startsWith('farobiy.ebook.gloss.');
 
 const RENAMED: Record<string, string> = {
   'dojo.progress.v1': KEYS.progress,

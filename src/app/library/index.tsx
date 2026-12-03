@@ -4,14 +4,15 @@
  */
 
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { C, R } from '@/core/theme';
 import { useProgress } from '@/store';
 import { Bar, Button, Card, Screen, T, Title } from '@/core/ui/kit';
 import { QuoteCard } from '@/features/library/quote-card';
-import { EBOOKS } from '@/features/library/ebook';
+import { EBOOKS, type EbookInfo } from '@/features/library/ebook';
+import { serverBooks } from '@/features/library/gloss';
 
 type Tab = 'books' | 'quotes';
 
@@ -34,9 +35,15 @@ export default function Library() {
 
 function Books() {
   const { data, todayRead, saveBook } = useProgress();
-  const missing = Object.values(EBOOKS).filter((e) => !data.books.some((b) => b.ebook === e.id));
+  // Kitoblar ro'yxati serverdan (serverga yangi kitob qo'shilsa — shu yerda o'zi chiqadi)
+  const [catalog, setCatalog] = useState<Record<string, EbookInfo>>(EBOOKS);
+  useEffect(() => {
+    serverBooks().then((list) => setCatalog((c) => ({ ...c, ...Object.fromEntries(list.map((b) => [b.id, { id: b.id, title: b.title, author: b.author, lang: b.lang }])) })))
+      .catch(() => {});
+  }, []);
+  const missing = Object.values(catalog).filter((e) => !data.books.some((b) => b.ebook === e.id));
   const addEbook = (id: string) => {
-    const e = EBOOKS[id];
+    const e = catalog[id];
     const bookId = saveBook({ title: e.title, author: e.author, lang: e.lang, ebook: e.id });
     router.push(`/library/book/${bookId}`);
   };

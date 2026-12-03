@@ -8,7 +8,7 @@ import { getLog, summarize } from '@/features/english/skills';
 import { BOARDS } from '@/features/science/board';
 import { lessonById, lessonContext, type Block } from '@/features/science/lessons';
 import { drillContext } from '@/features/english/drill/context';
-import { EBOOKS, getStates, loadText, partKey, partText } from '@/features/library/ebook';
+import { getStates, loadText, partKey, partText } from '@/features/library/ebook';
 import { KEYS, readJSON } from '@/core/storage';
 
 /** key: 'book:<bookId>:<bob>:<qism>' — kitob qismi muhokamasi. */
@@ -17,9 +17,9 @@ async function bookContext(key: string): Promise<{ topic: string; ctx: string }>
   const c = Number(cs) || 0, p = Number(ps) || 0;
   const books = (await readJSON<{ books?: { id: string; ebook?: string; title: string }[] }>(KEYS.progress, {})).books ?? [];
   const book = books.find((b) => b.id === bookId);
-  const info = book?.ebook ? EBOOKS[book.ebook] : undefined;
-  if (!info) return { topic: 'Kitob', ctx: 'Kitob topilmadi.' };
-  const text = await loadText(info.id);
+  if (!book?.ebook) return { topic: 'Kitob', ctx: 'Kitob topilmadi.' };
+  const text = await loadText(book.ebook);
+  const info = { title: book.title, author: text.author ?? '' };
   const ch = text.chapters[c];
   const part = ch?.parts[p];
   if (!part) return { topic: info.title, ctx: 'Qism topilmadi.' };
