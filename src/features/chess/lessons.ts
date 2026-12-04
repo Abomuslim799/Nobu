@@ -131,7 +131,7 @@ const RAW: RawLesson[] = [
     id: 'e5-black', name: '1...e5 (qoralar bilan)', color: 'b', key: 2,
     about: "1.e4 ga 1...e5 — klassik javob. Asosiy yo'llar: Italyan (3.Bc4), Ispan (3.Bb5), Shotland (3.d4). Har biriga tayyor javob.",
     plan: ["Nc6, Nf6/Bc5 — tez rivojlaning, e5 ni bo'shatmang.", "Italyanda ...d6 va ...a6/...Ba7 — fil xavfsiz.", "Ng5 hujumiga (Fried Liver) 4...d5 5.exd5 Na5! — Nxd5 emas."],
-    traps: ["4.Ng5 d5 5.exd5 Nxd5?? 6.Nxf7! — qo'pol xato. To'g'risi 5...Na5.", "Ispanda erta ...Nxe4 — markaz ochilib qoladi, ehtiyot.", "Shotland gambitida 4...Bc5 5.c3 bilan oqlar tez hujum oladi — 4...Nf6 soddaroq."],
+    traps: ["4.Ng5 d5 5.exd5 Nxd5?? 6.Nxf7! — qo'pol xato. To'g'risi 5...Na5.", "Ispanda erta ...Nxe4 — markaz ochilib qoladi, ehtiyot.", "Shotland gambitida 4...Bc5 5.c3 bilan oqlar tez hujum oladi — 4...Nf6 soddaroq.", "Ikki otda 4.d4 ga 4...Na5?? emas — Na5 faqat 4.Ng5 d5 5.exd5 dan keyin. 4.d4 ga javob: 4...exd4!", "Nazariyani aralashtirib yuborsangiz — 3.Bc4 ga 3...Bc5 o'ynang: Ng5 hujumi ham, 4.d4 murakkabligi ham bo'lmaydi."],
     lines: [
       { name: 'Italyan: 3...Bc5', san: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7', notes: {
         2: 'Markazda teng ulush.', 4: 'e5 ni himoya qiladi.', 6: 'Fil f2 ga qaraydi — oqlarning zaif nuqtasi.',
@@ -140,6 +140,9 @@ const RAW: RawLesson[] = [
         6: 'Faol: e4 ga hujum.', 7: 'Oqlar f7 ga hujum qiladi.', 8: "Yagona yaxshi javob — markazni ochib, filni yopish.",
         10: 'Nxd5?? emas! Ot filga hujum qiladi.', 12: 'Vaqt yutib rivojlanasiz.', 14: 'Piyoda qurbon — evaziga tez rivojlanish.',
         16: 'Otni haydaydi.', 18: 'Kenglik va hujum.' } },
+      { name: 'Ikki ot: 4.d4 exd4!', san: 'e4 e5 Nf3 Nc6 Bc4 Nf6 d4 exd4 e5 d5 Bb5 Ne4 Nxd4 Bd7', notes: {
+        7: "Oqlar markazni ochadi — bu Ng5 emas!", 8: "To'g'ri javob: olish (Na5?? emas).", 9: 'Otni haydaydi.',
+        10: 'Zarba bilan javob: c4 filiga hujum, otga e4 kataki.', 12: 'Ot markazda, f2 ga qaraydi.', 14: "Bog'lashni yechadi." } },
       { name: 'Ispan: 3.Bb5', san: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3', notes: {
         6: 'Filni so\'raydi.', 8: 'e4 ga hujum.', 10: 'Rokirovkaga tayyorgarlik.', 12: 'Filni haydab, ferz qanotida kenglik.',
         14: 'e5 mustahkam.', 16: 'Shoh xavfsiz — rivojlanish tugadi.' } },
