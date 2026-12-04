@@ -21,7 +21,7 @@ const RAW: RawLesson[] = [
     id: 'italian', name: 'Italyan partiyasi', color: 'w', key: 5,
     about: "1.e4 e5 2.Nf3 Nc6 3.Bc4 — fil f7 ga qaraydi (qoralarning eng zaif nuqtasi). Shoshilmasdan rivojlanish, c3 + d4 yoki d3 bilan mustahkam markaz.",
     plan: ["Tez rivojlaning va rokirovka qiling — keyin markaz.", "c3 → d4 tayyorlang; d3 bilan esa e4 ni mustahkam ushlang.", "Manevr: Nbd2 → f1 → g3 — ot shoh qanotiga hujumga boradi."],
-    traps: ["Ng5 bilan erta hujum (Fried Liver) faqat qoralar 4...Nf6 dan keyin d5 ni noto'g'ri olsa ishlaydi — har doim emas.", "h3 siz Bg4 bog'lashi otingizni bog'lab qo'yadi."],
+    traps: ["Ng5 bilan erta hujum (Fried Liver) faqat qoralar 4...Nf6 dan keyin d5 ni noto'g'ri olsa ishlaydi — har doim emas.", "h3 siz Bg4 bog'lashi otingizni bog'lab qo'yadi.", "3...Nf6 dan keyin 4.Nc3?! — 4...Nxe4! 5.Nxe4 d5: vilka hiylasi, qoralar figurani qaytarib oladi va markazni egallaydi. Shuning uchun 4.d3."],
     lines: [
       { name: 'Giuoco Pianissimo (3...Bc5)', san: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3', notes: {
         1: 'Markazni egallaydi, fil va farzinga yo\'l ochadi.', 3: 'e5 ga hujum va rivojlanish.', 5: "f7 — faqat shoh himoya qiladigan nuqta.",
@@ -99,10 +99,39 @@ const RAW: RawLesson[] = [
     ],
   },
   {
+    id: 'four-knights', name: "To'rt ot (3.Nc3)", color: 'w', key: 5,
+    about: "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 — ikkala tomon otlarni chiqaradi. 4.Bc4?! dan qoching: 4...Nxe4! vilka hiylasi. To'g'ri yo'llar: 4.d4 (Shotland) yoki 4.Bb5 (Ispan).",
+    plan: ["4.d4 — markazni ochib, tez rivojlanish; Bd3, O-O, Bg5.", "4.Bb5 — tinch: O-O, d3, Bg5 bilan f6 otini bog'lash.", "Shoh xavfsizligi avval: markaz ochilganda rokirovkani kechiktirmang."],
+    traps: ["4.Bc4? Nxe4! 5.Nxe4 d5 — qoralar figurani qaytarib oladi va markazga ega bo'ladi.", "Shotlandda 5...Bb4 dan keyin c3 oti bog'langan — Nxc6 va Bd3 bilan e4 ni himoya qiling."],
+    lines: [
+      { name: 'Shotland: 4.d4', san: 'e4 e5 Nf3 Nc6 Nc3 Nf6 d4 exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 d5 exd5 cxd5 O-O O-O Bg5 c6', notes: {
+        5: "To'rt ot: ot e4 ni himoya qiladi.", 7: 'Markazni ochasiz.', 9: 'Piyodani qaytarib olish — ot markazda.', 10: "Qoralar c3 otini bog'laydi, e4 ga bosim.",
+        11: 'Almashtirib, qoralar piyodalarini buzasiz.', 13: 'e4 ni himoya qiladi, rokirovkaga tayyor.', 15: 'Olish — liniyalar ochiladi.',
+        17: 'Shoh xavfsiz.', 19: "f6 otini bog'laydi — d5 ning himoyachisi." } },
+      { name: 'Ispan: 4.Bb5', san: 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3 d6 Bg5 Bxc3 bxc3', notes: {
+        7: "c6 otiga — e5 ning himoyachisiga bosim.", 9: 'Shoh xavfsiz.', 11: "e4 mustahkam, c1 filiga yo'l ochildi.",
+        13: "f6 otini bog'laydi.", 15: "Ikki fil va b-liniya — piyodalar buzildi, lekin markaz kuchli." } },
+    ],
+  },
+  {
+    id: 'philidor-petrov', name: 'Filidor va Petrov', color: 'w', key: 4,
+    about: "1.e4 e5 2.Nf3 dan keyin 2...d6 (Filidor) yoki 2...Nf6 (Petrov) — qoralar passiv himoya qiladi. Javob: d4 bilan markaz va tez rivojlanish.",
+    plan: ["Filidorga 3.d4 — markaz; ...exd4 dan keyin Nxd4, Nc3, Be2, O-O.", "Petrovda 3.Nxe5 d6! 4.Nf3 — piyodani qaytarib berasiz, keyin d4, Bd3, O-O.", "Rivojlanishda ustunlik — qoralar fili e7 da passiv, siz markazni egallaysiz."],
+    traps: ["Petrov: 3.Nxe5 Nxe4?? 4.Qe2! — ot qochsa, 5.Nc6+ farzinni ochib yutadi.", "Filidor: 3.d4 Nf6 4.dxe5 Nxe4 5.Qd5! — e4 otiga va f7 ga hujum.", "Filidor: 3...Nd7 4.Bc4 — f7 ga bosim; qoralar ...Be7 siz ...Ngf6 qilsa, Ng5 xavfli."],
+    lines: [
+      { name: 'Filidor: 3.d4 exd4', san: 'e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Be2 O-O O-O', notes: {
+        4: 'Filidor — e5 ni piyoda bilan himoya, lekin f8 fili yopiladi.', 5: 'Markazga zarba.', 7: 'Ot markazda — kenglik sizda.',
+        9: 'e4 ni himoya qiladi.', 11: 'Oddiy va xavfsiz rivojlanish.', 13: "Shoh xavfsiz — markaz va kenglik sizda." } },
+      { name: 'Petrov: 3.Nxe5 d6', san: 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Nc6 O-O Be7 c4', notes: {
+        4: 'Petrov — qoralar e4 ga qarshi hujum.', 5: 'e5 ni olasiz.', 6: "To'g'ri: avval otni haydash (Nxe4?? — 4.Qe2!).", 7: 'Ot orqaga, piyoda teng.',
+        9: 'Markaz — e4 otini keyin haydaysiz.', 11: "Fil e4 otiga bosadi.", 13: 'Shoh xavfsiz.', 15: "d5 ga zarba — e4 otining tayanchi." } },
+    ],
+  },
+  {
     id: 'e5-black', name: '1...e5 (qoralar bilan)', color: 'b', key: 2,
     about: "1.e4 ga 1...e5 — klassik javob. Asosiy yo'llar: Italyan (3.Bc4), Ispan (3.Bb5), Shotland (3.d4). Har biriga tayyor javob.",
     plan: ["Nc6, Nf6/Bc5 — tez rivojlaning, e5 ni bo'shatmang.", "Italyanda ...d6 va ...a6/...Ba7 — fil xavfsiz.", "Ng5 hujumiga (Fried Liver) 4...d5 5.exd5 Na5! — Nxd5 emas."],
-    traps: ["4.Ng5 d5 5.exd5 Nxd5?? 6.Nxf7! — qo'pol xato. To'g'risi 5...Na5.", "Ispanda erta ...Nxe4 — markaz ochilib qoladi, ehtiyot."],
+    traps: ["4.Ng5 d5 5.exd5 Nxd5?? 6.Nxf7! — qo'pol xato. To'g'risi 5...Na5.", "Ispanda erta ...Nxe4 — markaz ochilib qoladi, ehtiyot.", "Shotland gambitida 4...Bc5 5.c3 bilan oqlar tez hujum oladi — 4...Nf6 soddaroq."],
     lines: [
       { name: 'Italyan: 3...Bc5', san: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7', notes: {
         2: 'Markazda teng ulush.', 4: 'e5 ni himoya qiladi.', 6: 'Fil f2 ga qaraydi — oqlarning zaif nuqtasi.',
@@ -117,6 +146,30 @@ const RAW: RawLesson[] = [
       { name: 'Shotland: 3.d4', san: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4', notes: {
         6: 'Olish — markaz ochiladi.', 8: 'e4 ga hujum, rivojlanish.', 10: 'Markazga oladi, b-liniya ochildi.',
         12: 'e5 ni bog\'laydi (e-liniyada farzin).', 14: 'Ot markazda.' } },
+      { name: 'Shotland gambiti: 4.Bc4', san: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 e5 d5 Bb5 Ne4 Nxd4 Bd7', notes: {
+        6: 'Piyodani olasiz.', 7: "Oqlar d4 ni qaytarib olmaydi — f7 ga fil.", 8: "e4 ga hujum, rivojlanish — Bc5 dan xavfsizroq.",
+        9: 'Otni haydaydi.', 10: "Zarba bilan javob: fil c4 ga hujum, ot uchun e4 kataki.", 12: 'Ot markazda, f2 ga qaraydi.',
+        14: "Bog'lashni yechadi — Bb5 ni almashtirishga tayyor." } },
+      { name: "To'rt ot: Nxe4! hiylasi", san: 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bc4 Nxe4 Nxe4 d5 Bd3 dxe4 Bxe4 Bd6', notes: {
+        6: 'Simmetrik rivojlanish.', 7: "Oqlar e4 ni himoyasiz qoldirdi.", 8: "Vilka hiylasi: otni berib, d5 bilan qaytarib olasiz.",
+        10: "Vilka: fil c4 va ot e4 ga hujum. Figura qaytadi.", 12: 'Figura qaytdi, markazda teng.', 14: 'e5 ni himoya qiladi, rokirovkaga tayyor.' } },
+    ],
+  },
+  {
+    id: 'vienna-kg', name: 'Vena va Qirol gambiti (qoralar)', color: 'b', key: 3,
+    about: "1.e4 e5 dan keyin 2.Nc3 (Vena) yoki 2.f4 (Qirol gambiti) — oqlar f-piyodani surib hujum qiladi. Javob: tez rivojlanish va markazga d5 zarbasi.",
+    plan: ["Venaga 2...Nf6: 3.f4 bo'lsa 3...d5! — markazni ochasiz.", "3.Bc4 bo'lsa 3...Bc5 — oddiy rivojlanish, keyin ...d6, ...Nc6, ...O-O.", "Qirol gambitini 2...Bc5 bilan rad eting: fil g1–a7 diagonalida — oqlar qisqa rokirovka qila olmaydi."],
+    traps: ["2...Bc5 3.fxe5?? Qh4+! 4.g3 Qxe4+ — h1 rugi ketadi.", "2...Nc6 3.f4 bo'lsa 3...Qh4+? emas — 4.g3 dan keyin farzin qaytadi va vaqt yo'qotiladi. 3...exf4! to'g'ri.", "Vena: 3.f4 d5 4.fxe5 Nxe4 — ot markazda kuchli, uni haydashga shoshilmang."],
+    lines: [
+      { name: 'Vena gambiti: 3.f4 d5!', san: 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3 f5', notes: {
+        3: "Vena: ot e4 ni himoya qiladi, f4 ga tayyor.", 4: 'Rivojlanish — e4 ga bosim.', 5: 'Vena gambiti.', 6: "Eng yaxshi javob — markazga zarba!",
+        8: 'Ot markazda, c3 ga hujum.', 10: 'Rivojlanish, rokirovkaga tayyor.', 12: 'Shoh xavfsiz.', 14: "e4 otini mustahkam ushlaydi." } },
+      { name: 'Vena: 3.Bc4 Bc5', san: 'e4 e5 Nc3 Nf6 Bc4 Bc5 d3 d6 Nf3 Nc6 O-O O-O', notes: {
+        5: 'Fil f7 ga qaraydi.', 6: 'Oddiy javob: fil f2 ga qaraydi.', 8: 'e5 mustahkam, c8 filiga yo\'l.',
+        10: 'Rivojlanish.', 12: 'Shoh xavfsiz — teng pozitsiya.' } },
+      { name: 'Qirol gambiti: 2...Bc5', san: 'e4 e5 f4 Bc5 Nf3 d6 Nc3 Nf6 Bc4 Nc6 d3 Bg4', notes: {
+        3: 'Qirol gambiti: piyoda qurbon.', 4: "Rad etasiz: fil g1 ga qaraydi — oqlar qisqa rokirovka qila olmaydi.", 6: 'e5 ni himoya qiladi.',
+        8: 'Rivojlanish, e4 ga bosim.', 10: "d4 katagini nazorat qiladi.", 12: "f3 otini bog'laydi — e5 ga bosim kamayadi." } },
     ],
   },
   {
