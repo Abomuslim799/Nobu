@@ -55,7 +55,7 @@ export default function Stats() {
         })}
       </Card>
 
-      <Button kind="ghost" label="⚙️ Sozlamalar" onPress={() => router.push('/settings')} />
+      <Button kind="ghost" label="⚙️ Sozlamalar" onPress={() => router.navigate('/sozlamalar')} />
     </Screen>
   );
 }

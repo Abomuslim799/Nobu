@@ -1,9 +1,8 @@
 /**
- * settings.tsx — barcha sozlamalar bir joyda (Bosh sahifa → ⋮):
+ * (tabs)/sozlamalar.tsx — barcha sozlamalar bir joyda (pastki paneldagi ⚙ tab):
  *   ovoz (tezlik, telefonga saqlash / bazani yangilash), o'qish maqsadi, ko'rinish, server, zaxira, tozalash.
  */
 
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, View } from 'react-native';
 
@@ -34,10 +33,7 @@ export default function Settings() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable onPress={() => router.back()} hitSlop={12}><T size={22}>‹</T></Pressable>
-        <View style={{ flex: 1 }}><Title>Sozlamalar</Title></View>
-      </View>
+      <Title>Sozlamalar</Title>
 
       <AudioBox />
 

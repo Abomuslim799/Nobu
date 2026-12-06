@@ -1,5 +1,5 @@
 /**
- * (tabs)/_layout.tsx — pastdagi 3 ta tab: Bugun · Bayt ul-mol · Farobiy.
+ * (tabs)/_layout.tsx — pastdagi 4 ta tab: Bugun · Bayt ul-mol · Farobiy · Sozlamalar (⚙, faqat belgi).
  * O'rganish, Miya, Kutubxona va Nobu endi Farobiy tabi ichida (alohida ekranlar: /learn, /brain, /library, /nobu).
  * NativeTabs — iPhone'ning o'z tab paneli. sf — Apple SF Symbols belgilari; src — Android/web uchun.
  */
@@ -25,6 +25,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="farobiy">
         <NativeTabs.Trigger.Label>Farobiy</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} src={explore} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="sozlamalar">
+        <NativeTabs.Trigger.Label hidden />
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} src={explore} />
       </NativeTabs.Trigger>
     </NativeTabs>
   );
