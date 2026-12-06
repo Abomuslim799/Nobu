@@ -14,6 +14,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { AUDIO_BASE } from '@/core/config';
+import { ARCHIVE } from '@/features/archive';
 
 import { AUDIO } from '@/features/english/data/audio';
 import { cacheInBackground, localUri } from '@/features/english/audioCache';
@@ -105,7 +106,7 @@ export async function say(id: string, part: Part, text: string): Promise<boolean
 }
 
 export function hasUzbekAudio(id: string) {
-  return Boolean(AUDIO[id]?.includes('uz'));
+  return !ARCHIVE.uzAudio && Boolean(AUDIO[id]?.includes('uz'));
 }
 
 export function stopSpeaking() {

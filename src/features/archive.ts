@@ -4,5 +4,6 @@
  *   science    — Matematika, Geometriya, Fizika (eski metodika) va v2 Qiyalik sinovi
  *   it         — IT yo'nalishlari (eski metodika)
  *   brainGames — Miya o'yinlari (shaxmatdan tashqari)
+ *   uzAudio    — so'zlar tarjimasining o'zbekcha ovozi (Sardor): kartochka tugmasi va testdagi audioUz savoli
  */
-export const ARCHIVE = { science: true, it: true, brainGames: true } as const;
+export const ARCHIVE = { science: true, it: true, brainGames: true, uzAudio: true } as const;
