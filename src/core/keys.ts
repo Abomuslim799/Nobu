@@ -22,6 +22,7 @@ export const KEYS = {
   vocab: 'farobiy.vocab.v1',            // so'z bazasi: hard/normal/easy holatlari, kunlik reja, bazalar
   drill: 'farobiy.drill.v1',            // 6 oylik grammar reja: sessiyalar, mistake bank, qabul qilingan javoblar
   guideLevel: 'farobiy.guide.level',   // qo'llanma darajasi: 0 hammasi, 1 Asos, 2 O'rta, 3 Advanced
+  guideEx: (guide: string) => `farobiy.guide.ex.${guide}`,   // qo'llanma misollari: tarjima + so'zlar (serverdan; zaxiraga kirmaydi)
   tts: 'farobiy.tts.v1',                // Ustoz ovozi manzillari keshi
   autoread: 'farobiy.sci.autoread',
   speakRate: 'farobiy.speak.rate',
@@ -39,7 +40,7 @@ export const KEYS = {
 /** Zaxiraga kirmaydigan kalitlar (qurilmaga xos). */
 export const LOCAL_ONLY = new Set<string>([KEYS.server, KEYS.backupLast]);
 /** Kalit zaxiraga kirmaydimi: qurilmaga xos yoki qayta yuklanadigan kesh. */
-export const localOnly = (key: string) => LOCAL_ONLY.has(key) || key.startsWith('farobiy.ebook.text.') || key.startsWith('farobiy.ebook.gloss.');
+export const localOnly = (key: string) => LOCAL_ONLY.has(key) || key.startsWith('farobiy.ebook.text.') || key.startsWith('farobiy.ebook.gloss.') || key.startsWith('farobiy.guide.ex.');
 
 const RENAMED: Record<string, string> = {
   'dojo.progress.v1': KEYS.progress,
