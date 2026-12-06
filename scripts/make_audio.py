@@ -156,7 +156,14 @@ async def main() -> None:
     if pj.exists():
         for cls, arr in json.loads(pj.read_text(encoding="utf-8")).items():
             chess_ph += [("chess", f"{cls}{i}", t, EN) for i, t in enumerate(arr)]
-    for wid, part, text, voice in texts + unit_texts() + core_texts() + boards + lessons + chess_ph:
+    # Shaxmat debyut darslari: ustoz izohi (inglizcha, Ryan) — op-<dars>-<qism>.mp3 (about, plan, traps, l<variant>-<yurish>)
+    op = []
+    lv = ROOT / "content" / "chess" / "lesson-voice.json"
+    if lv.exists():
+        for lid, x in json.loads(lv.read_text(encoding="utf-8")).items():
+            op += [(f"op-{lid}", k, x[k], EN) for k in ("about", "plan", "traps") if x.get(k)]
+            op += [(f"op-{lid}", f"l{i}-{ply}", t, EN) for i, line in enumerate(x.get("lines", [])) for ply, t in line.items()]
+    for wid, part, text, voice in texts + unit_texts() + core_texts() + boards + lessons + chess_ph + op:
         if text:
             jobs.append((wid, part, make(text, voice, OUT / f"{wid}-{part}.mp3", sem)))
     results = await asyncio.gather(*(j[2] for j in jobs))

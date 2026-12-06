@@ -1,5 +1,5 @@
 /**
- * chess/opening.tsx — bitta debyut darsi: 📖 O'rganish (variant yurishma-yurish, har yurishga g'oya),
+ * chess/opening.tsx — bitta debyut darsi: 📖 O'rganish (variant yurishma-yurish, har yurishga g'oya — Ustoz ovozi bilan, inglizcha),
  * 🎯 Mashq (yoddan: raqib yurishlarini Farobiy qiladi, siz nazariyani topasiz), ♟️ O'yinlaringizda (qayerda chiqib ketgansiz).
  */
 
@@ -18,8 +18,14 @@ import { consistent, deviation, LESSONS, matches, nextMoves, noteFor, saveBox, t
 import { useLook } from '@/features/chess/look';
 import { sanOf } from '@/features/chess/review';
 import { moveSound, playSound } from '@/features/chess/sound';
+import { say, stopSpeaking } from '@/features/english/speak';
+import voiceText from '@content/chess/lesson-voice.json';
 
 type Mode = 'learn' | 'drill' | 'games';
+interface LessonVoice { about?: string; plan?: string; traps?: string; lines?: Record<string, string>[] }
+const VOICE = voiceText as unknown as Record<string, LessonVoice>;
+/** Ustoz izohi (inglizcha): op-<dars>-<qism>.mp3 (Ryan); fayl bo'lmasa — telefon ovozi (britancha). */
+const speak = (lesson: string, part: string, text: string | undefined) => { if (text) say(`op-${lesson}`, part, text); };
 const uci = (u: string) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 const fenOf = (moves: string[]) => { const g = new Chess(); moves.forEach((u) => g.move(uci(u))); return g.fen(); };
 const sq2 = (u: string | undefined): [Square, Square] | null => (u ? [u.slice(0, 2) as Square, u.slice(2, 4) as Square] : null);
@@ -59,14 +65,22 @@ function Learn({ lesson, onBusy }: { lesson: Lesson; onBusy: (b: boolean) => voi
   const [li, setLi] = useState(0);
   const [n, setN] = useState(0);
   const [auto, setAuto] = useState(false);
+  const [voice, setVoice] = useState(true);
   const line = lesson.lines[li];
   const played = line.uci.slice(0, n);
   const fen = useMemo(() => fenOf(played), [li, n]);
+  const v = VOICE[lesson.id];
+  const en = n ? v?.lines?.[li]?.[String(n)] ?? null : null;
+  // Yurishga izoh bo'lsa — Ustoz aytadi
+  useEffect(() => { if (voice && en) speak(lesson.id, `l${li}-${n}`, en); }, [voice, en, li, n, lesson.id]);
+  useEffect(() => () => stopSpeaking(), []);
+  // ▶: keyingi yurish — izoh bo'lsa, gapirib bo'lishiga yetadigan vaqtdan keyin
   useEffect(() => {
     if (!auto) return;
-    const t = setInterval(() => setN((x) => { if (x + 1 >= line.uci.length) setAuto(false); return Math.min(line.uci.length, x + 1); }), 1800);
-    return () => clearInterval(t);
-  }, [auto, line]);
+    const wait = voice && en ? Math.max(1800, 900 + en.split(' ').length * 420) : 1800;
+    const t = setTimeout(() => setN((x) => { if (x + 1 >= line.uci.length) setAuto(false); return Math.min(line.uci.length, x + 1); }), wait);
+    return () => clearTimeout(t);
+  }, [auto, line, n, voice, en]);
   const note = n ? line.notes[n] ?? null : null;
   const btn = (l: string, f: () => void, on = false) => (
     <Pressable onPress={f} style={{ flex: 1, height: 42, borderRadius: 12, backgroundColor: on ? C.gold : C.subtle, alignItems: 'center', justifyContent: 'center' }}><T size={17} color={on ? '#2A1E0A' : C.text}>{l}</T></Pressable>
@@ -85,13 +99,18 @@ function Learn({ lesson, onBusy }: { lesson: Lesson; onBusy: (b: boolean) => voi
         {n ? <>
           <T bold size={13} color={C.gold}>{Math.ceil(n / 2)}{n % 2 ? '.' : '…'} {line.san[n - 1]}{(n % 2 === 1) === (lesson.color === 'w') ? ' · siz' : ' · raqib'}</T>
           <T size={14}>{note ?? '—'}</T>
-        </> : <T dim size={14}>{lesson.about}</T>}
+          {!!en && <Pressable onPress={() => speak(lesson.id, `l${li}-${n}`, en)} hitSlop={6}><T size={13} dim style={{ fontStyle: 'italic' }}>🔊 {en}</T></Pressable>}
+        </> : <>
+          <T dim size={14}>{lesson.about}</T>
+          {!!v?.about && <Pressable onPress={() => speak(lesson.id, 'about', v.about)} hitSlop={6}><T size={13} color={C.gold}>🔊 Ustoz tushuntiradi (inglizcha)</T></Pressable>}
+        </>}
       </View>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {btn('⏮', () => { setAuto(false); setN(0); })}
         {btn('‹', () => { setAuto(false); setN(Math.max(0, n - 1)); })}
         {btn('›', () => { setAuto(false); setN(Math.min(line.uci.length, n + 1)); })}
         {btn(auto ? '⏸' : '▶', () => { if (!auto && n >= line.uci.length) setN(0); setAuto(!auto); }, auto)}
+        {btn(voice ? '🔊' : '🔇', () => { if (voice) stopSpeaking(); setVoice(!voice); }, voice)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 8, borderRadius: 10, backgroundColor: C.card }}>
         {line.san.map((s, i) => (
@@ -101,11 +120,17 @@ function Learn({ lesson, onBusy }: { lesson: Lesson; onBusy: (b: boolean) => voi
         ))}
       </View>
       <Card style={{ gap: 4 }}>
-        <T bold>🧭 Reja</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <T bold style={{ flex: 1 }}>🧭 Reja</T>
+          {!!v?.plan && <Pressable onPress={() => speak(lesson.id, 'plan', v.plan)} hitSlop={10} accessibilityLabel="Rejani eshitish"><T size={18}>🔊</T></Pressable>}
+        </View>
         {lesson.plan.map((p) => <T key={p} size={14}>• {p}</T>)}
       </Card>
       <Card style={{ gap: 4 }}>
-        <T bold>⚠️ Tipik xatolar</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <T bold style={{ flex: 1 }}>⚠️ Tipik xatolar</T>
+          {!!v?.traps && <Pressable onPress={() => speak(lesson.id, 'traps', v.traps)} hitSlop={10} accessibilityLabel="Xatolarni eshitish"><T size={18}>🔊</T></Pressable>}
+        </View>
         {lesson.traps.map((p) => <T key={p} size={14}>• {p}</T>)}
       </Card>
     </>

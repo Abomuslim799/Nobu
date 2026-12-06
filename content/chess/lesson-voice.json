@@ -1,0 +1,203 @@
+{
+  "italian": {
+    "about": "The Italian Game. After e4, e5, knight f3, knight c6, the bishop comes to c4 — aiming straight at f7, Black's weakest square. We don't rush. We develop, we castle, and then we build a solid centre with c3, and d4 — or d3.",
+    "plan": "Here's the plan. Develop quickly, and castle — the centre comes after. Prepare d4 with c3, or keep e4 safe with d3. Then a classic manoeuvre: knight d2, to f1, to g3 — and the knight joins the attack on the king.",
+    "traps": "Two warnings. The early knight g5 attack — the Fried Liver — only works if Black goes wrong after d5. Not always! And without h3, the pin bishop g4 can tie your knight down.",
+    "lines": [
+      {
+        "1": "e4. We take the centre — and open lines for the bishop, and the queen.",
+        "3": "Knight f3. It attacks e5 — and develops at the same time.",
+        "5": "Bishop c4. Look at f7. Only the king defends it.",
+        "7": "c3. We're preparing d4 — and blunting the bishop on c5.",
+        "9": "d3. Slow — but solid. The e4 pawn is safe.",
+        "11": "Castles. The king is safe, and the rook comes closer to the centre.",
+        "13": "Rook e1. It supports e4 — and next, d4.",
+        "15": "Bishop b3. We move the bishop early — before d5, or knight a5, can hit it.",
+        "17": "h3. Now bishop g4 is impossible. No pin."
+      },
+      {
+        "6": "Knight f6. Black attacks e4.",
+        "7": "d3. The safe way. e4 is protected — and we don't need the knight g5 adventure.",
+        "9": "Castles. King first — then the centre.",
+        "11": "Rook e1. e4 is solid again.",
+        "13": "c3. Ready for d4 — and for the knight's journey: d2, f1, g3."
+      }
+    ]
+  },
+  "austrian": {
+    "about": "The Pirc — and our weapon against it: the Austrian Attack. After e4, d6, we play d4, knight c3 — and then f4. Three pawns in the centre. And e5 is always ready — to kick the knight away.",
+    "plan": "The plan. e4, d4, f4 — a big centre. When e5 comes, Black's knight must run. Castle short, then attack with f5, or e5. And never leave the centre pawns hanging: meet c5 with d5 — or simply take.",
+    "traps": "Careful. After f4, the diagonal from g1 to a7 is open — so castle quickly. And don't push e5 too early. Knight f3 and bishop d3 come first — or your pawns get overstretched.",
+    "lines": [
+      {
+        "1": "e4. The centre.",
+        "3": "d4. A second centre pawn — and Black simply allows it.",
+        "5": "Knight c3. It defends e4.",
+        "7": "f4! The Austrian Attack. A third pawn in the centre.",
+        "9": "Knight f3. Development — and it supports e5.",
+        "11": "Bishop d3. It guards e4 — and looks at the king's side.",
+        "13": "Castles. The king is safe.",
+        "15": "d5. We close the centre — and keep the space."
+      },
+      {
+        "10": "c5. Black strikes at the centre.",
+        "11": "d takes c5. The simplest answer.",
+        "12": "Queen a5. She wants c5 back — and she pins the knight on c3.",
+        "13": "Bishop d3. e4 is protected. We keep developing.",
+        "15": "Queen e2. She supports e4 — and the push e5.",
+        "17": "Bishop e3. It chases the queen — and long castling becomes possible too."
+      }
+    ]
+  },
+  "alapin": {
+    "about": "Against the Sicilian — e4, c5 — we play c3. The Alapin. The idea is simple: prepare d4. A full centre — without all the complicated Sicilian theory.",
+    "plan": "The goal is d4 — and two pawns in the centre. If the knight comes to f6, push e5 and kick it. If Black plays d5, take — and after queen takes d5, play d4 and knight f3. Her queen in the centre is a target.",
+    "traps": "Remember: after c3, the knight can't go to c3. Its squares are d2 — or a3. And after e5, never leave that pawn undefended. d4 and knight f3 hold it.",
+    "lines": [
+      {
+        "3": "c3. Preparing d4.",
+        "4": "Knight f6. Black attacks e4.",
+        "5": "e5. We kick the knight — and gain space.",
+        "7": "d4. The centre.",
+        "9": "Knight f3. Develop first. The pawn can wait — we'll take it back later.",
+        "11": "c takes d4. And the two-pawn centre is back.",
+        "13": "Bishop c4. Pressure on the knight on d5."
+      },
+      {
+        "5": "e takes d5. Black's queen has to come out early.",
+        "7": "d4. The centre — and the queen feels the pressure.",
+        "9": "Knight f3. Development.",
+        "11": "Bishop e2. It breaks the pin.",
+        "13": "Castles. The king is safe.",
+        "15": "h3. We ask the bishop a question.",
+        "17": "Bishop e3. It defends d4 — and development is complete."
+      }
+    ]
+  },
+  "french-adv": {
+    "about": "The French. After e4, e6, d4, d5 — we push: e5. The Advance Variation. We take space. Black hits d4 with c5, and queen b6. We hold it with c3 — and knight f3.",
+    "plan": "The plan. d4 is the base of the whole chain — defend it with c3, and knight f3. On the king's side we have space: bishop d3, castle, attack. And Black's bishop on c8 is bad — don't trade it off.",
+    "traps": "Count the attackers on d4. One defender too few — and c takes d4, queen takes d4, and the pawn is gone. And after c4, a3 with b4 gives you space on the queen's side.",
+    "lines": [
+      {
+        "5": "e5! Space. Black's knight can't go to f6 any more.",
+        "6": "c5. Black hits the base of the chain — d4.",
+        "7": "c3. d4 is defended.",
+        "9": "Knight f3. A third defender of d4.",
+        "10": "Queen b6. Pressure on d4 — and on b2.",
+        "11": "a3. It prepares b4 — and stops knight b4.",
+        "13": "Knight d2. Heading for b3 — or f1, and g3."
+      }
+    ]
+  },
+  "caro-adv": {
+    "about": "The Caro-Kann. After e4, c6, d4, d5 — we push: e5. Space. Black's bishop goes to f5. We develop calmly — and later play c4, or attack on the king's side.",
+    "plan": "Simple development: knight f3, bishop e2, castle. When Black strikes with c5, support d4 with bishop e3. And trading that bishop on f5 — with knight h4, or bishop d3 — is good for us.",
+    "traps": "One warning. An early g4 attack. At around a thousand rating, it usually opens up your own king.",
+    "lines": [
+      {
+        "5": "e5. Space.",
+        "6": "Bishop f5. Black brings the good bishop out — before the pawn chain locks it in.",
+        "7": "Knight f3. Development — and it defends d4.",
+        "9": "Bishop e2. Getting ready to castle.",
+        "10": "c5. A strike at d4.",
+        "11": "Bishop e3. It defends d4 — and we're ready to take on c5."
+      }
+    ]
+  },
+  "scandi": {
+    "about": "The Scandinavian. e4, d5. We take — and Black's queen comes out early. With knight c3 we gain time, and we develop fast.",
+    "plan": "Attack the queen while you develop — knight c3, bishop d2, and the threat of knight d5. Then d4, knight f3, bishop c4 — and castle quickly. Use the open lines: rook e1, and the d5 break.",
+    "traps": "After bishop d2, watch for knight d5. If the queen stays on a5, hit it with the knight. And after knight f6, don't try to hold the extra pawn with c4. Just play d4.",
+    "lines": [
+      {
+        "3": "e takes d5.",
+        "5": "Knight c3. We attack the queen — and win time.",
+        "7": "d4. The centre.",
+        "9": "Knight f3. Development.",
+        "11": "Bishop c4. An active diagonal.",
+        "13": "Bishop d2. Now the threat is knight d5 — the knight uncovers an attack on the queen."
+      },
+      {
+        "5": "d4. A simple centre. We don't hold on to the pawn.",
+        "7": "Knight f3. Development.",
+        "9": "c4. We kick the knight — and take space.",
+        "11": "Knight c3. Both knights are out.",
+        "13": "h3. No way for bishop g4."
+      }
+    ]
+  },
+  "e5-black": {
+    "about": "With Black against e4, we play e5. The classical answer. The main roads are the Italian — bishop c4; the Spanish — bishop b5; and the Scotch — d4. For each one, we have a ready answer.",
+    "plan": "Knight c6, knight f6, or bishop c5 — develop fast, and never give up e5. In the Italian, play d6, and a6 — then bishop a7 keeps the bishop safe. And against knight g5 — the Fried Liver — play d5, and after e takes d5: knight a5! Not knight takes d5.",
+    "traps": "The big one. Knight g5, d5, e takes d5 — and knight takes d5? is a blunder. Knight takes f7! Black is in trouble. The right move is knight a5. And in the Spanish, an early knight takes e4 opens the centre too much. Careful.",
+    "lines": [
+      {
+        "2": "e5. An equal share of the centre.",
+        "4": "Knight c6. It defends e5.",
+        "6": "Bishop c5. It looks at f2 — White's weak point.",
+        "8": "Knight f6. Attacking e4.",
+        "10": "d6. e5 is solid — and the road to g4 is open.",
+        "12": "Castles. The king is safe.",
+        "14": "a6. A home for the bishop — on b5, or a7.",
+        "16": "Bishop a7. It steps away before d4 can hit it."
+      },
+      {
+        "6": "Knight f6. Active — we attack e4.",
+        "7": "Knight g5. White attacks f7.",
+        "8": "d5! The only good answer. We open the centre — and block the bishop.",
+        "10": "Knight a5! Not knight takes d5. The knight attacks the bishop.",
+        "12": "c6. We gain time — and develop.",
+        "14": "b takes c6. A pawn sacrifice. In return — fast development.",
+        "16": "h6. We kick the knight.",
+        "18": "e4. Space — and attack."
+      },
+      {
+        "6": "a6. We ask the bishop a question.",
+        "8": "Knight f6. Attacking e4.",
+        "10": "Bishop e7. Getting ready to castle.",
+        "12": "b5. We chase the bishop — and take space on the queen's side.",
+        "14": "d6. e5 is solid.",
+        "16": "Castles. The king is safe — development is complete."
+      },
+      {
+        "6": "e takes d4. We take — and the centre opens.",
+        "8": "Knight f6. It attacks e4 — and develops.",
+        "10": "b takes c6. We capture towards the centre — and the b-file opens.",
+        "12": "Queen e7. She pins e5 — the queen on the e-file.",
+        "14": "Knight d5. The knight in the centre."
+      }
+    ]
+  },
+  "kid": {
+    "about": "The King's Indian Defence. d4, knight f6, c4, g6. We give White the centre — on purpose. Then we strike with e5, and f5 — and attack on the king's side.",
+    "plan": "Knight f6, g6, bishop g7, castle — king safety first. Then d6, and e5 — a strike at the centre. And if White closes it with d5: knight e8, or knight d7 — and f5. The attack begins on the king's side.",
+    "traps": "Two mistakes to avoid. Playing e5 without d6 first — the pawn just drops. And when the centre is closed, don't play on the queen's side. That's where White is stronger.",
+    "lines": [
+      {
+        "2": "Knight f6. Flexible — and it stops e4.",
+        "4": "g6. Preparing the fianchetto.",
+        "6": "Bishop g7. The bishop on the long diagonal — pressure on the centre.",
+        "8": "d6. Preparing e5.",
+        "10": "Castles. The king is safe.",
+        "12": "e5! A strike at the centre.",
+        "14": "Knight c6. Pressure on d4.",
+        "16": "Knight e7. The knight is on its way — to support f5.",
+        "18": "Knight d7. The road is open: f5!"
+      },
+      {
+        "9": "f3. White makes e4 rock-solid — and gets ready for g4.",
+        "10": "Castles. Safety first.",
+        "12": "e5. Again — a strike at the centre.",
+        "14": "Knight h5. It clears the way for f5 — and eyes f4."
+      },
+      {
+        "5": "Bishop f4. The London System — the bishop comes out before e3.",
+        "6": "Bishop g7. Our usual set-up.",
+        "8": "d6. Preparing e5.",
+        "10": "Castles. The king is safe.",
+        "12": "c5! A strike at d4. Against the London — the best idea."
+      }
+    ]
+  }
+}
