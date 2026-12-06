@@ -7,7 +7,7 @@ import { ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, FONT_DISPLAY, PAD, R } from '@/core/theme';
+import { C, FONT_INSCR, PAD, R } from '@/core/theme';
 
 /** Tab ichidagi ekran. iPhone'da tepada "Dynamic Island", pastda tab paneli va
  *  "home" chizig'i bor — kontent ularning ostida qolmasligi kerak.
@@ -94,7 +94,7 @@ const s = StyleSheet.create({
     backgroundColor: C.card, borderColor: C.cardBorder, borderWidth: 1,
     borderRadius: R + 2, padding: 16, gap: 8,
   },
-  title: { color: C.text, fontSize: 32, fontFamily: FONT_DISPLAY },
+  title: { color: C.gold, fontSize: 32, fontFamily: FONT_INSCR },
   sub: { color: C.dim, fontSize: 15, marginTop: 2 },
   btn: { backgroundColor: C.green, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.green },

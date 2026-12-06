@@ -1,5 +1,6 @@
 /**
- * O'rganish — 3 ta papka: 💻 IT, 🇬🇧 Ingliz tili, 🔬 Science. Ichiga kirsangiz — bo'limlar.
+ * O'rganish — papkalar: 💻 IT, 🇬🇧 Ingliz tili, 🔬 Science. Faqat bittasi faol bo'lsa (qolganlari arxivda) —
+ * ortiqcha qadam bo'lmasin: shu papka darhol ochiladi (hozir — Ingliz tili).
  */
 
 import { router } from 'expo-router';
@@ -8,9 +9,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SUBJECTS, subjectProgress } from '@/features/subjects';
 import { useProgress } from '@/store';
 import { Bar, Card, Screen, T, Title } from '@/core/ui/kit';
+import { Head, RoundBtn } from '@/core/ui/lux';
+import { EnglishFolder } from '@/features/english/folder';
 
 export default function Learn() {
   const { data } = useProgress();
+  if (SUBJECTS.length === 1 && SUBJECTS[0].id === 'en') {
+    return (
+      <Screen>
+        <Head title="O'rganish" sub="Ingliz tili · B2 → C1"
+          right={<RoundBtn icon="stats" label="Statistika va AI tahlil" onPress={() => router.push('/english/practice/report')} />} />
+        <EnglishFolder unitSteps={data.unitSteps} />
+      </Screen>
+    );
+  }
   return (
     <Screen>
       <Title sub="Papkani tanlang">O'rganish</Title>

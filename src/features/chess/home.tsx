@@ -12,6 +12,7 @@ import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-na
 
 import { C, FONT_INSCR, FONT_UI } from '@/core/theme';
 import { T } from '@/core/ui/kit';
+import { Icon, LX } from '@/core/ui/lux';
 import type { ChessState } from '@/features/brain/brain';
 import { CAUSE } from '@/features/chess/analysis';
 import { BOT_GAP } from '@/features/chess/analysis';
@@ -22,7 +23,7 @@ import { DAY_GOAL, getDay, type Day } from '@/features/chess/day';
 import { isDue, loadBoxes } from '@/features/chess/lessons';
 
 export type Section = 'home' | 'puzzles' | 'themes' | 'open' | 'games' | 'stats';
-const GOLD = '#D9B46A', FIR = '#36C2B4', IVORY = '#EFE8DA', OK = '#7CC27A', ANOR = '#D2555F';
+const GOLD = C.gold, FIR = C.green, IVORY = '#EFE8DA', OK = '#7CC27A', ANOR = '#D2555F';
 
 /** 8 qirrali girih yulduzi (ikki kvadrat) — 16 nuqtali ko'pburchak va uning perimetri. */
 export function starPts(cx: number, cy: number, r: number, inner = 0.78) {
@@ -55,7 +56,7 @@ export function Medallion({ value, progress, label, sub, size = 200 }: { value: 
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="-10 -10 200 200" style={{ position: 'absolute' }}>
-        <Path d={s.d} fill="#0E1833" stroke="#2A3B66" strokeWidth={7} strokeLinejoin="round" />
+        <Path d={s.d} fill={C.surface2} stroke={C.subtle2} strokeWidth={7} strokeLinejoin="round" />
         <APath d={s.d} fill="none" stroke={FIR} strokeWidth={7} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={`${s.len} ${s.len}`} animatedProps={ap} />
         <Circle cx={90} cy={90} r={50} fill="none" stroke={GOLD} strokeOpacity={0.35} strokeWidth={1} strokeDasharray="1 5" strokeLinecap="round" />
       </Svg>
@@ -124,24 +125,24 @@ export function ChessHome({ st, open, width }: { st: ChessState; open: (s: Secti
 
       <View style={{ padding: 16, gap: 10 }}>
         <Animated.View entering={enter(1)}>
-          <Pressable onPress={() => open('puzzles')} style={({ pressed }) => [tile, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#16244A', transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+          <Pressable onPress={() => open('puzzles')} style={({ pressed }) => [tile, { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.surface2, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
             <MiniBoard />
             <View style={{ flex: 1 }}>
               <T size={17} style={{ fontFamily: FONT_UI.xb }}>Masalalar</T>
               <T dim size={12.5} style={{ fontFamily: FONT_UI.r, marginTop: 3 }}>{(day?.n ?? 0) >= DAY_GOAL ? 'Kunlik vazifa bajarildi — davom eting' : `Kunlik vazifadan ${DAY_GOAL - (day?.n ?? 0)} tasi qoldi`}</T>
             </View>
-            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: FIR, alignItems: 'center', justifyContent: 'center' }}><T bold size={18} color="#06221F">›</T></View>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: FIR, alignItems: 'center', justifyContent: 'center' }}><T bold size={18} color={C.onAccent}>›</T></View>
           </Pressable>
         </Animated.View>
 
         <Animated.View entering={enter(2)} style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable onPress={() => router.push('/chess/bot')} style={({ pressed }) => [tile, { flex: 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-            <T size={20}>🧔🏻</T>
+            <View style={LX.iconBox}><Icon name="knight" color={C.gold} size={22} /></View>
             <T size={14.5} style={{ fontFamily: FONT_UI.xb, marginTop: 8 }}>Farobiy bilan</T>
             <T dim size={12} style={{ fontFamily: FONT_UI.r }}>{bot ? `Taxminan ${bot} kuchida` : 'Darajangizga moslashadi'}</T>
           </Pressable>
           <Pressable onPress={() => open('open')} style={({ pressed }) => [tile, { flex: 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-            <T size={20}>📖</T>
+            <View style={LX.iconBox}><Icon name="open" color={C.green} size={22} /></View>
             <T size={14.5} style={{ fontFamily: FONT_UI.xb, marginTop: 8 }}>Debyut</T>
             <T size={12} color={due ? GOLD : C.dim} style={{ fontFamily: FONT_UI.r }}>{due ? `${due} ta dars takrorlashni kutyapti` : '8 ta dars, mashq va takrorlash'}</T>
           </Pressable>
@@ -149,7 +150,7 @@ export function ChessHome({ st, open, width }: { st: ChessState; open: (s: Secti
 
         {top && (
           <Animated.View entering={enter(3)}>
-            <Pressable onPress={() => open('themes')} style={{ paddingVertical: 12, paddingHorizontal: 14, borderLeftWidth: 2, borderLeftColor: GOLD, backgroundColor: '#181C2C', borderTopRightRadius: 14, borderBottomRightRadius: 14 }}>
+            <Pressable onPress={() => open('themes')} style={{ paddingVertical: 12, paddingHorizontal: 14, borderLeftWidth: 2, borderLeftColor: GOLD, backgroundColor: C.card, borderTopRightRadius: 14, borderBottomRightRadius: 14 }}>
               <T size={14} style={{ fontFamily: FONT_UI.b }}>Zaif joyingiz: {CAUSE[top.cause].name.toLowerCase()}</T>
               <T dim size={12.5} style={{ fontFamily: FONT_UI.r, marginTop: 3 }}>Xatolaringizning {top.pct}% shu turdan. {CAUSE[top.cause].tip}</T>
               <T size={12.5} color={GOLD} style={{ fontFamily: FONT_UI.b, marginTop: 6 }}>Shu mavzuda mashq qilish ›</T>
@@ -171,10 +172,10 @@ export function ChessHome({ st, open, width }: { st: ChessState; open: (s: Secti
   );
 }
 
-const tile = { padding: 14, borderRadius: 20, backgroundColor: '#121D3B', borderWidth: 1, borderColor: '#24345F' } as const;
+const tile = { padding: 14, borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder } as const;
 
 function Chip({ text }: { text: string }) {
-  return <View style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 99, borderWidth: 1, borderColor: '#24345F', backgroundColor: '#0E1730' }}><T size={12} style={{ fontFamily: FONT_UI.sb }}>{text}</T></View>;
+  return <View style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 99, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card }}><T size={12} style={{ fontFamily: FONT_UI.sb }}>{text}</T></View>;
 }
 
 function MiniBoard() {
@@ -192,7 +193,7 @@ export function GameRow({ g, a, onAsk, busy }: { g: ComGame; a?: GameAn; onAsk?:
   const bad = a ? a.moves.filter((m) => m.label === 'blunder' || m.label === 'mistake' || m.label === 'miss').length : 0;
   return (
     <Pressable onPress={() => a && router.push({ pathname: '/chess/review', params: { id: g.id } })}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#1A2547', opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.subtle, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ width: 5, height: 32, borderRadius: 3, backgroundColor: col }} />
       <View style={{ flex: 1 }}>
         <T size={14} style={{ fontFamily: FONT_UI.b }} lines={1}>{g.oppName} bilan {word} <T dim size={12} style={{ fontFamily: FONT_UI.r }}>{g.opp}</T></T>
@@ -201,8 +202,8 @@ export function GameRow({ g, a, onAsk, busy }: { g: ComGame; a?: GameAn; onAsk?:
       <View style={{ alignItems: 'flex-end' }}>
         {a || !onAsk
           ? <T size={17} style={{ fontFamily: FONT_UI.xb }}>{a ? `${a.acc}%` : '…'}</T>
-          : <Pressable onPress={() => onAsk(g)} disabled={busy} hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: busy ? '#24345F' : '#36C2B4' }}>
-              <T size={12} color={busy ? C.dim : '#36C2B4'} style={{ fontFamily: FONT_UI.b }}>☁️ Tahlil</T>
+          : <Pressable onPress={() => onAsk(g)} disabled={busy} hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: busy ? C.cardBorder : C.green }}>
+              <T size={12} color={busy ? C.dim : C.green} style={{ fontFamily: FONT_UI.b }}>☁️ Tahlil</T>
             </Pressable>}
         {!!a && <T size={11} color={bad ? ANOR : OK} style={{ fontFamily: FONT_UI.sb }}>{bad ? `${bad} xato` : 'toza'}</T>}
       </View>

@@ -8,12 +8,14 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { C, FONT_INSCR } from '@/core/theme';
 import { Card, Screen, T } from '@/core/ui/kit';
+import { SUBJECTS } from '@/features/subjects';
+import { Icon, type IconName } from '@/core/ui/lux';
 
 const ITEMS = [
-  { href: '/learn', icon: '📚', title: "O'rganish", about: 'Ingliz tili · IT · Science' },
-  { href: '/brain', icon: '♞', title: 'Miya', about: 'Shaxmat masalalari' },
-  { href: '/library', icon: '📖', title: 'Kutubxona', about: "Kitoblar va iqtiboslar" },
-  { href: '/nobu', icon: '✦', title: 'Nobu', about: 'Yordamchi: suhbat va tahlil' },
+  { href: '/learn', icon: 'open' as IconName, title: "O'rganish", about: SUBJECTS.map((x) => x.title).join(' · ') },
+  { href: '/brain', icon: 'knight' as IconName, title: 'Miya', about: 'Shaxmat masalalari' },
+  { href: '/library', icon: 'book' as IconName, title: 'Kutubxona', about: "Kitoblar va iqtiboslar" },
+  { href: '/nobu', icon: null, title: 'Nobu', about: 'Yordamchi: suhbat va tahlil' },
 ] as const;
 
 export default function Farobiy() {
@@ -24,7 +26,7 @@ export default function Farobiy() {
         <Animated.View key={it.href} entering={FadeInDown.delay(i * 50).duration(300)}>
           <Pressable onPress={() => router.push(it.href)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={s.icon}><Text style={{ fontSize: 26, color: C.gold }}>{it.icon}</Text></View>
+              <View style={s.icon}>{it.icon ? <Icon name={it.icon} color={C.gold} size={26} /> : <Text style={{ fontSize: 26, color: C.gold }}>✦</Text>}</View>
               <View style={{ flex: 1 }}>
                 <T size={18} bold>{it.title}</T>
                 <T dim size={13}>{it.about}</T>

@@ -47,7 +47,7 @@ export default function ChessScreen() {
       <EngineHost />{/* Stockfish — bitta, shu ekran ochiq ekan bot va tahlil ishlatadi */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 6, zIndex: 2 }}>
         <Pressable onPress={() => (sec === 'home' ? router.back() : setSec('home'))} hitSlop={12}><T size={26} color={C.dim}>‹</T></Pressable>
-        <T size={sec === 'home' ? 28 : 24} style={{ flex: 1, fontFamily: FONT_INSCR }}>{sec === 'home' ? 'Shaxmat' : TITLE[sec]}</T>
+        <T size={sec === 'home' ? 32 : 24} color={C.gold} style={{ flex: 1, fontFamily: FONT_INSCR, lineHeight: sec === 'home' ? 40 : 32 }}>{sec === 'home' ? 'Shaxmat' : TITLE[sec]}</T>
         {sec === 'games' && <Pressable onPress={() => setSec('stats')} hitSlop={8} style={round}><T size={15}>📈</T></Pressable>}
         <Pressable onPress={() => router.push('/chess/settings')} hitSlop={8} style={round}><T size={15} color={C.dim}>⚙︎</T></Pressable>
       </View>
@@ -73,7 +73,7 @@ export default function ChessScreen() {
     </View>
   );
 }
-const round = { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.cardBorder, alignItems: 'center', justifyContent: 'center' } as const;
+const round = { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.subtle2, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' } as const;
 
 /** Masalalar ketma-ket (cheksiz); har 5 tasi FR va kunlik rejaga yoziladi. Mavzu berilsa — faqat shu mavzudan. */
 function Session({ st, onSt, theme, onExit, onBusy, pool }: { st: ChessState; onSt: (s: ChessState) => void; theme?: string; onExit?: () => void; onBusy?: (b: boolean) => void; pool?: Row[] }) {
