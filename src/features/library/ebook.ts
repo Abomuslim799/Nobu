@@ -6,6 +6,7 @@
  * nusxani bir marta yuklab oladi (gloss.ts → downloadBook) va keyin internetsiz ishlaydi.
  */
 import { readJSON, writeJSON, KEYS } from '@/core/storage';
+import type { ChapterNotes } from '@/features/library/chapter-notes';
 
 // ── Katalog ──────────────────────────────────────────────────────────────────
 // Kitoblarni SERVER tayyorlaydi (daily-tracking-/farobiy_books.py → BOOKS): matn + qismlardagi ot/fe'llar.
@@ -19,7 +20,7 @@ export const EBOOKS: Record<string, EbookInfo> = {
 /** h — sarlavha, p — xatboshi, q — iqtibos (tvit), li — ro'yxat bandi */
 export interface EBlock { k: 'h' | 'p' | 'q' | 'li'; t: string }
 export interface EPart { blocks: EBlock[]; words: number }
-export interface EChapter { id: string; title: string; parts: EPart[] }
+export interface EChapter { id: string; title: string; parts: EPart[]; notes?: ChapterNotes }   // notes — o'zbekcha bob tahlili
 export interface EText {
   id: string; chapters: EChapter[]; fetched: number;
   title?: string; author?: string; quoteAuthor?: string;

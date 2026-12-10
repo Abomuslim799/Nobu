@@ -28,6 +28,7 @@ import {
   bookWordId, downloadBook, GLOSS_V, indexItems, isStudy, uploadBookText, readGloss, tokenize, type Gloss,
 } from '@/features/library/gloss';
 import { WordSheet, type CardData } from '@/features/library/word-card';
+import { ChapterNotesCard } from '@/features/library/chapter-notes';
 import { useVocab } from '@/features/english/vocab/store';
 import { BASES } from '@/features/english/vocab/base';
 import { decay, STATUS_UI } from '@/features/english/vocab/srs';
@@ -365,6 +366,7 @@ export default function Reader() {
         onScrollEndDrag={savePlace} onMomentumScrollEnd={savePlace}
         contentContainerStyle={{ paddingHorizontal: PAD + 6, paddingTop: 18, paddingBottom: 40, gap: font * 0.75 }}>
         {st.pos.p === 0 && <Text style={[s.chTitle, { fontFamily: family }]}>{ch.title}</Text>}
+        {st.pos.p === 0 && ch.notes && <ChapterNotesCard notes={ch.notes} />}
         {part.blocks.map((b, i) => (
           <View key={`${key}-${i}`} onLayout={(e) => { ys.current[i] = e.nativeEvent.layout.y; }}>
             <Text selectable={false} onPress={() => onBlockTap(b, i)} suppressHighlighting style={[
