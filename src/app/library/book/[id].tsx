@@ -238,7 +238,14 @@ function EbookPanel({ book }: { book: Book }) {
       <Button kind="ghost" label="Qayta urinish" onPress={() => { setErr(''); savedText(book.ebook!).then(setText).catch((e) => setErr(String(e?.message ?? e))); }} />
     </Card>
   );
-  if (!text || !st) return <Button label="📖 O'qishni boshlash" onPress={() => read()} disabled={readingOther} />;
+  // Boshqa kitob taymeri ishlayotgan bo'lsa ham o'qish ochiladi; faqat vaqt hisoblanmaydi — qaysi kitob ekanini ko'rsatamiz.
+  const other = readingOther ? data.books.find((b) => b.id === data.activeRead?.bookId) : undefined;
+  const otherNote = other && (
+    <Pressable onPress={() => router.push(`/library/book/${other.id}`)}>
+      <T size={13} color={C.gold}>⏱ «{other.title}» taymeri ishlayapti — bu kitob vaqti hisoblanmaydi. Uni yakunlash uchun bosing.</T>
+    </Pressable>
+  );
+  if (!text || !st) return <>{otherNote}<Button label="📖 O'qishni boshlash" onPress={() => read()} /></>;
 
   const totalParts = text.chapters.reduce((a, c) => a + c.parts.length, 0);
   const doneParts = Object.keys(st.done).length;
@@ -250,8 +257,8 @@ function EbookPanel({ book }: { book: Book }) {
 
   return (
     <>
-      <Button label={doneParts ? `▶ Davom ettirish · ${posLabel(text, st.pos)}` : "▶ O'qishni boshlash"} onPress={() => read()} disabled={readingOther} />
-      {readingOther && <T dim size={13}>Boshqa kitob o'qilmoqda — avval uni tugating.</T>}
+      <Button label={doneParts ? `▶ Davom ettirish · ${posLabel(text, st.pos)}` : "▶ O'qishni boshlash"} onPress={() => read()} />
+      {otherNote}
       <T dim size={13}>{doneParts}/{totalParts} qism o'qildi · qolgani ~{readMinutes(leftWords)} daqiqa</T>
 
       {st.marks.length > 0 && (
