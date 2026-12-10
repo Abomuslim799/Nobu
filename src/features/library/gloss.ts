@@ -15,8 +15,8 @@ import { saveText, type EText } from '@/features/library/ebook';
 export type Pos = 'n' | 'v' | 'a' | 'r' | 'x';
 export interface Gloss { w: string; l: string; pos: Pos; ipa: string; tr: string }
 export const isStudy = (g: Gloss) => g.pos === 'n' || g.pos === 'v';
-/** Serverdagi belgilash versiyasi — eskisi bo'lsa kitob qayta yuklanadi (3: barcha so'zlar tarjimasi). */
-export const GLOSS_V = 3;
+/** Serverdagi kitob versiyasi — eskisi bo'lsa kitob qayta yuklanadi (3: barcha so'zlar tarjimasi, 5: bob tahlillari). */
+export const GLOSS_V = 5;
 type Cache = Record<string, Gloss[]>;            // "c.p" → qism so'zlari
 
 /** Taqqoslash kaliti: kichik harf, tutuq belgisi bir xil, egalik "'s" olib tashlangan. */
