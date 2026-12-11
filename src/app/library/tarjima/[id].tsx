@@ -17,7 +17,7 @@ import { FixSheet } from '@/features/library/fix-sheet';
 import { Steps } from '@/features/library/tarjima-ui';
 import {
   deleteJob, downloadPdf, downloadTranslation, ebookIdOf, ERR_NAMES, fetchSegs, getJob, LANG_NAMES, openPdf, percent,
-  rebuildJob, resumeJob, saveFix, saveGlossary, sharePdf, stageIndex, STAGES, type Job, type Seg, type Term,
+  health, rebuildJob, resumeJob, saveFix, saveGlossary, sharePdf, stageIndex, STAGES, type Job, type Seg, type Term,
 } from '@/features/library/translate';
 import { useProgress } from '@/store';
 
@@ -98,12 +98,9 @@ export default function TarjimaIsh() {
             <Steps j={j} />
             {j.status !== 'done' && <GrowBar value={pct / 100} height={6} color={j.status === 'error' ? C.red : C.gold} />}
             {j.status !== 'done' && (
-              <Text style={[LX.dim, j.status === 'error' && { color: C.red }]}>
-                {j.status === 'paused' ? `Gemini kunlik limiti tugadi — ${j.pause_until ? new Date(j.pause_until * 1000).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' }) : 'keyinroq'} da o'zi davom etadi`
-                  : j.status === 'error' ? j.error
-                  : `${STAGES[stageIndex(j)] ?? ''}${j.total ? ` · ${j.done ?? 0} / ${j.total}` : ''}`}
-              </Text>
+              <Text style={LX.dim}>{STAGES[stageIndex(j)] ?? ''}{j.total ? ` · ${j.done ?? 0} / ${j.total}` : ''}</Text>
             )}
+            {j.status !== 'done' && <HealthLine j={j} />}
             {j.status === 'done' && (
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Mini v={`${flags}`} l="shubhali xatboshi" c="#E59A7A" />
@@ -135,9 +132,9 @@ export default function TarjimaIsh() {
                 )}
               </>
             )}
-            {(j.status === 'error' || j.status === 'paused') && (
+            {(j.status === 'error' || j.status === 'paused' || health(j).stuck) && (
               <Tap onPress={() => run('resume', async () => { setJ(await resumeJob(j.id)); })} style={{ ...LX.cta, marginTop: 4 }} label="Davom ettirish">
-                <Text style={LX.ctaText}>Davom ettirish</Text>
+                <Text style={LX.ctaText}>{health(j).stuck ? 'Qayta boshlash' : j.status === 'paused' ? 'Hozir urinib koʻrish' : 'Davom ettirish'}</Text>
               </Tap>
             )}
           </Hero>
@@ -192,6 +189,18 @@ export default function TarjimaIsh() {
             }
           }} />
       )}
+    </View>
+  );
+}
+
+/** Holat qatori: yashil — ishlayapti, sariq — kutyapti (limit, navbat), qizil — xato yoki qotib qolgan. */
+function HealthLine({ j }: { j: Job }) {
+  const h = health(j);
+  const col = h.tone === 'ok' ? C.good : h.tone === 'wait' ? C.gold : C.red;
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: 10, borderRadius: 12, backgroundColor: C.surface2 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: col, marginTop: 5 }} />
+      <Text style={{ flex: 1, color: h.tone === 'ok' ? C.dim : col, fontSize: 13, lineHeight: 18, fontFamily: FONT_UI.r }}>{h.text}</Text>
     </View>
   );
 }

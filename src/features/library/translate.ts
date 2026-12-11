@@ -24,6 +24,7 @@ export interface Job {
   error?: string | null; pause_until?: number; fixes?: number; dirty?: boolean; out_pages?: number;
   stats?: { segments: number; words: number; flags: Record<string, number>; unknown_per_1000: number | null };
   glossary?: Term[] | null; has_file?: boolean;
+  note?: string | null; wait_until?: number | null; now?: number; busy?: boolean;
 }
 export interface Term { src: string; tr: string; note?: string }
 export interface Seg { i: number; page: number; kind: 'h' | 'p' | 'li' | 'img'; src: string; tr: string | null; fix: string | null; flag: string | null; unknown: string[] }
@@ -33,6 +34,27 @@ export interface EvalResult {
   unknown_per_1000_words_reference: number; prompt_v?: number; review?: boolean;
   prev?: { date: string; prompt_v?: number; chrf: number; errors_per_100: number; major_per_100: number; clean_sentences_pct: number };
   worst?: { en: string; ref: string; mt: string; chrf: number; errors: { cat: string; sev: string; span?: string; fix?: string }[] }[];
+}
+
+/** Jarayon holati so'z bilan: nima bo'lyapti, nima kutilyapti, qotib qolganmi. now — server vaqti (soniya). */
+export function health(j: Job, now?: number): { text: string; tone: 'ok' | 'wait' | 'bad'; stuck: boolean } {
+  const t = now ?? j.now ?? Date.now() / 1000;
+  const ago = j.updated ? Math.max(0, t - j.updated) : 0;
+  const hhmm = (sec: number) => new Date(sec * 1000).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' });
+  if (j.status === 'paused') {
+    return { text: `Gemini kunlik limiti tugadi. ${j.pause_until ? `${hhmm(j.pause_until)} da` : 'Keyinroq'} o'zi davom etadi — hech narsa qilish shart emas.`, tone: 'wait', stuck: false };
+  }
+  if (j.status === 'error') return { text: `Xato: ${j.error ?? 'nomaʼlum'}`, tone: 'bad', stuck: false };
+  if (j.status === 'queued') return { text: j.note ?? "Navbatda — oldingi ish tugashini kutyapti", tone: 'wait', stuck: false };
+  if (j.status === 'running' && ago > 15 * 60) {
+    return { text: `${Math.round(ago / 60)} daqiqadan beri o'zgarish yo'q — jarayon qotib qolgan bo'lishi mumkin. 30 daqiqada server o'zi qayta boshlaydi yoki hozir "Qayta boshlash" ni bosing.`, tone: 'bad', stuck: true };
+  }
+  if (j.note) {
+    const left = j.wait_until ? Math.max(0, Math.round(j.wait_until - t)) : 0;
+    return { text: `${j.note}${left ? ` · ${left} s` : ''}`, tone: 'wait', stuck: false };
+  }
+  const agoTxt = ago < 60 ? 'hozirgina' : `${Math.round(ago / 60)} daqiqa oldin`;
+  return { text: `Ishlayapti · oxirgi qadam ${agoTxt}`, tone: 'ok', stuck: false };
 }
 
 /** Bosqich raqami (0..5) — ekrandagi qadamlar uchun. */
@@ -54,7 +76,7 @@ export const ERR_NAMES: Record<string, string> = {
   length: "uzunlik shubhali (tushib qolgan bo'lishi mumkin)", count: 'bo\'lak soni mos kelmadi',
 };
 
-export const listJobs = () => api<{ jobs: Job[]; busy: string | null; langs: string[] }>(`${P}/jobs`);
+export const listJobs = () => api<{ jobs: Job[]; busy: string | null; langs: string[]; now?: number }>(`${P}/jobs`);
 export const getJob = (id: string) => api<Job>(`${P}/job/${id}`);
 export const resumeJob = (id: string) => api<Job>(`${P}/job/${id}/resume`, {});
 export const rebuildJob = (id: string) => api<Job>(`${P}/job/${id}/rebuild`, {});

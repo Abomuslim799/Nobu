@@ -14,7 +14,7 @@ import { Screen, T } from '@/core/ui/kit';
 import { enter, GrowBar, Head, Hero, Icon, LX, RoundBtn, Sec, Tap, Tile } from '@/core/ui/lux';
 import { BLUE, Steps } from '@/features/library/tarjima-ui';
 import {
-  downloadPdf, getEval, LANG_NAMES, listJobs, openPdf, percent, stageIndex, STAGES, uploadPdf, type EvalResult, type Job,
+  downloadPdf, getEval, health, LANG_NAMES, listJobs, openPdf, percent, stageIndex, STAGES, uploadPdf, type EvalResult, type Job,
 } from '@/features/library/translate';
 
 const LANGS = Object.keys(LANG_NAMES);
@@ -22,6 +22,7 @@ const fmtMB = (b?: number) => (b ? `${(b / 1024 / 1024).toFixed(b > 10 * 1024 * 
 
 export default function Tarjima() {
   const [jobs, setJobs] = useState<Job[] | null>(null);
+  const [now, setNow] = useState<number | undefined>(undefined);   // server vaqti (telefon soati farq qilishi mumkin)
   const [err, setErr] = useState('');
   const [pick, setPick] = useState<{ uri: string; name: string; size?: number } | null>(null);
   const [lang, setLang] = useState('uz');
@@ -31,7 +32,7 @@ export default function Tarjima() {
   const load = useCallback(async () => {
     try {
       const r = await listJobs();
-      setJobs(r.jobs); setErr('');
+      setJobs(r.jobs); setNow(r.now); setErr('');
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     getEval().then(setEv).catch(() => {});
   }, []);
@@ -108,7 +109,7 @@ export default function Tarjima() {
       {running.length > 0 && (
         <Animated.View entering={enter(2)} style={{ gap: 10 }}>
           <Sec title="Jarayonda" />
-          {running.map((j) => <RunCard key={j.id} j={j} />)}
+          {running.map((j) => <RunCard key={j.id} j={j} now={now} />)}
         </Animated.View>
       )}
 
@@ -127,12 +128,11 @@ export default function Tarjima() {
 }
 
 
-function RunCard({ j }: { j: Job }) {
+function RunCard({ j, now }: { j: Job; now?: number }) {
   const pct = percent(j);
-  const note = j.status === 'paused' ? 'Gemini limiti — keyinroq o\'zi davom etadi'
-    : j.status === 'error' ? `Xato: ${j.error ?? ''}`
-    : j.status === 'queued' ? 'Navbatda'
-    : `${STAGES[stageIndex(j)] ?? ''}${j.total ? ` · ${j.done ?? 0} / ${j.total}` : ''}`;
+  const h = health(j, now);
+  const step = `${STAGES[stageIndex(j)] ?? ''}${j.total ? ` · ${j.done ?? 0} / ${j.total}` : ''}`;
+  const col = h.tone === 'ok' ? C.good : h.tone === 'wait' ? C.gold : C.red;
   return (
     <Tile onPress={() => router.push(`/library/tarjima/${j.id}`)} label={j.title} style={{ gap: 12, padding: 16 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
@@ -141,7 +141,11 @@ function RunCard({ j }: { j: Job }) {
       </View>
       <Steps j={j} />
       <GrowBar value={pct / 100} color={j.status === 'error' ? C.red : C.gold} />
-      <Text style={[LX.dim, j.status === 'error' && { color: C.red }]} numberOfLines={2}>{note} · → {LANG_NAMES[j.lang] ?? j.lang}</Text>
+      <Text style={LX.dim}>{step} · → {LANG_NAMES[j.lang] ?? j.lang}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: col, marginTop: 5 }} />
+        <Text style={{ flex: 1, color: h.tone === 'ok' ? C.dim : col, fontSize: 12, lineHeight: 17, fontFamily: FONT_UI.r }} numberOfLines={3}>{h.text}</Text>
+      </View>
     </Tile>
   );
 }
