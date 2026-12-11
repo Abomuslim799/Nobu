@@ -1,10 +1,10 @@
 /** tarjima-ui.tsx — PDF tarjimon ekranlari uchun umumiy bo'laklar. */
 
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { C, FONT_UI } from '@/core/theme';
 import { Icon } from '@/core/ui/lux';
-import { stageIndex, STAGES, type Job } from '@/features/library/translate';
+import { stageIndex, STAGES, type Job, type Mode } from '@/features/library/translate';
 
 export const BLUE = '#7DB8C9';
 
@@ -29,7 +29,23 @@ export function Steps({ j }: { j: Job }) {
   );
 }
 
+/** Uch tanlovli almashtirgich (Tarjima / Asli / Ikkalasi). */
+export function Seg({ value, options, onChange }: { value: Mode; options: [Mode, string][]; onChange: (m: Mode) => void }) {
+  return (
+    <View style={s.seg}>
+      {options.map(([k, l]) => (
+        <Pressable key={k} onPress={() => onChange(k)} style={[s.segBtn, value === k && s.segOn]}>
+          <Text style={{ color: value === k ? C.text : C.dim, fontSize: 13, fontFamily: value === k ? FONT_UI.sb : FONT_UI.r }}>{l}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  seg: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder },
+  segBtn: { flex: 1, height: 34, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: C.surface2 },
   stepLine: { position: 'absolute', left: '10%', right: '10%', top: 9, height: 2, backgroundColor: C.subtle2 },
   stepDot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

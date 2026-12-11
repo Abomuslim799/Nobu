@@ -25,7 +25,14 @@ export interface Job {
   stats?: { segments: number; words: number; flags: Record<string, number>; unknown_per_1000: number | null };
   glossary?: Term[] | null; has_file?: boolean;
   note?: string | null; wait_until?: number | null; now?: number; busy?: boolean;
+  heads?: Mode; terms?: Mode;
 }
+/** Sarlavha/atama ko'rinishi: tr — tarjima, orig — asli, both — ikkalasi */
+export type Mode = 'tr' | 'orig' | 'both';
+export const HEAD_MODES: [Mode, string][] = [['tr', 'Tarjima'], ['orig', 'Asli'], ['both', 'Ikkalasi']];
+export const TERM_MODES: [Mode, string][] = [['tr', 'Tarjima'], ['orig', 'Asli'], ['both', 'Tarjima (asli)']];
+export const setOptions = (id: string, o: { heads?: Mode; terms?: Mode }) => api<Job>(`${P}/job/${id}/options`, o);
+
 export interface Term { src: string; tr: string; note?: string }
 export interface Seg { i: number; page: number; kind: 'h' | 'p' | 'li' | 'img'; src: string; tr: string | null; fix: string | null; flag: string | null; unknown: string[] }
 export interface EvalResult {
@@ -98,9 +105,9 @@ export async function deleteJob(id: string) {
 }
 
 /** PDF'ni diskdan oqim bilan yuklash (RAM'ga o'qilmaydi). onProgress: 0..1 */
-export async function uploadPdf(uri: string, name: string, lang: string, onProgress?: (p: number) => void): Promise<Job> {
+export async function uploadPdf(uri: string, name: string, lang: string, opts: { heads: Mode; terms: Mode }, onProgress?: (p: number) => void): Promise<Job> {
   const b = await base();
-  const q = `name=${encodeURIComponent(name)}&lang=${lang}`;
+  const q = `name=${encodeURIComponent(name)}&lang=${lang}&heads=${opts.heads}&terms=${opts.terms}`;
   const res = await new File(uri).upload(`${b.url}/api/farobiy${P}/upload?${q}`, {
     httpMethod: 'POST', uploadType: UploadType.BINARY_CONTENT, mimeType: 'application/pdf', headers: b.auth,
     sessionType: 'background', onProgress: (d) => onProgress?.(d.totalBytes ? d.bytesSent / d.totalBytes : 0),
@@ -158,10 +165,12 @@ export function toText(job: Job, segs: Seg[]): EText {
     const ch = cur();
     const empty = !!ch && ch.parts.length === 0 && part.length === 0;
     // Sarlavha — yangi bob (bob hali bo'sh bo'lsa, ketma-ket sarlavhalar bitta bobda qoladi)
-    if (s.kind === 'h' && t.length < 140 && !empty) { newCh(t); continue; }
+    const heads = job.heads ?? 'tr';
+    const head = heads === 'orig' ? s.src : heads === 'both' && s.src.trim() !== t ? `${t} · ${s.src}` : t;
+    if (s.kind === 'h' && t.length < 140 && !empty) { newCh(head); continue; }
     if (!cur()) newCh(job.title);
     if (pw > 450 && s.kind !== 'li') flush();
-    part.push({ k: s.kind === 'li' ? 'li' : s.kind === 'h' ? 'h' : 'p', t, o: s.src, s: s.i, f: s.flag ?? undefined, x: s.fix ? 1 : undefined });
+    part.push({ k: s.kind === 'li' ? 'li' : s.kind === 'h' ? 'h' : 'p', t: s.kind === 'h' ? head : t, o: s.src, s: s.i, f: s.flag ?? undefined, x: s.fix ? 1 : undefined });
     pw += words(t);
   }
   flush();

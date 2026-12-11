@@ -14,10 +14,10 @@ import { Screen, T } from '@/core/ui/kit';
 import { enter, GrowBar, Hero, Icon, LX, RoundBtn, Sec, Tap } from '@/core/ui/lux';
 import { saveText, savedText } from '@/features/library/ebook';
 import { FixSheet } from '@/features/library/fix-sheet';
-import { Steps } from '@/features/library/tarjima-ui';
+import { Seg as ModeSeg, Steps } from '@/features/library/tarjima-ui';
 import {
   deleteJob, downloadPdf, downloadTranslation, ebookIdOf, ERR_NAMES, fetchSegs, getJob, LANG_NAMES, openPdf, percent,
-  health, rebuildJob, resumeJob, saveFix, saveGlossary, sharePdf, stageIndex, STAGES, type Job, type Seg, type Term,
+  HEAD_MODES, health, rebuildJob, setOptions, TERM_MODES, resumeJob, saveFix, saveGlossary, sharePdf, stageIndex, STAGES, type Job, type Seg, type Term,
 } from '@/features/library/translate';
 import { useProgress } from '@/store';
 
@@ -125,6 +125,12 @@ export default function TarjimaIsh() {
                     </Tap>
                   </View>
                 </View>
+                <Text style={[LX.dim, { marginTop: 4 }]}>Sarlavhalar (mavzu nomlari)</Text>
+                <ModeSeg value={j.heads ?? 'tr'} options={HEAD_MODES}
+                  onChange={(m) => run('heads', async () => { setJ({ ...(await setOptions(j.id, { heads: m })), glossary: j.glossary }); })} />
+                <Text style={[LX.dim, { fontSize: 11 }]}>
+                  Atamalar: {TERM_MODES.find(([k]) => k === (j.terms ?? 'tr'))?.[1]} — tarjima vaqtida tanlanadi. Bitta atamani asl holida qoldirish uchun pastdagi lug'atda tarjimasi o'rniga aslini yozing.
+                </Text>
                 {j.dirty && (
                   <Tap onPress={() => run('rebuild', async () => { setJ(await rebuildJob(j.id)); })} style={{ ...LX.ghost, backgroundColor: C.card, borderColor: C.gold }} label="Qayta yig'ish">
                     <Text style={[LX.ghostText, { color: C.gold }]}>Tuzatishlar bilan PDF'ni qayta yig'ish</Text>

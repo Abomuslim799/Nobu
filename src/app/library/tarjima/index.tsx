@@ -12,9 +12,9 @@ import Animated from 'react-native-reanimated';
 import { C, FONT_UI } from '@/core/theme';
 import { Screen, T } from '@/core/ui/kit';
 import { enter, GrowBar, Head, Hero, Icon, LX, RoundBtn, Sec, Tap, Tile } from '@/core/ui/lux';
-import { BLUE, Steps } from '@/features/library/tarjima-ui';
+import { BLUE, Seg, Steps } from '@/features/library/tarjima-ui';
 import {
-  downloadPdf, getEval, health, LANG_NAMES, listJobs, openPdf, percent, stageIndex, STAGES, uploadPdf, type EvalResult, type Job,
+  downloadPdf, getEval, HEAD_MODES, health, LANG_NAMES, TERM_MODES, type Mode, listJobs, openPdf, percent, stageIndex, STAGES, uploadPdf, type EvalResult, type Job,
 } from '@/features/library/translate';
 
 const LANGS = Object.keys(LANG_NAMES);
@@ -26,6 +26,8 @@ export default function Tarjima() {
   const [err, setErr] = useState('');
   const [pick, setPick] = useState<{ uri: string; name: string; size?: number } | null>(null);
   const [lang, setLang] = useState('uz');
+  const [heads, setHeads] = useState<Mode>('tr');
+  const [terms, setTerms] = useState<Mode>('tr');
   const [up, setUp] = useState<number | null>(null);
   const [ev, setEv] = useState<{ status: string; done?: number; total?: number; result: EvalResult | null } | null>(null);
 
@@ -55,7 +57,7 @@ export default function Tarjima() {
     if (!pick) return choose();
     setUp(0);
     try {
-      const j = await uploadPdf(pick.uri, pick.name, lang, setUp);
+      const j = await uploadPdf(pick.uri, pick.name, lang, { heads, terms }, setUp);
       setPick(null);
       await load();
       router.push(`/library/tarjima/${j.id}`);
@@ -90,6 +92,10 @@ export default function Tarjima() {
               </Pressable>
             ))}
           </ScrollView>
+          <Text style={[LX.dim, { marginTop: 4 }]}>Sarlavhalar (mavzu nomlari)</Text>
+          <Seg value={heads} options={HEAD_MODES} onChange={setHeads} />
+          <Text style={[LX.dim, { marginTop: 4 }]}>Atamalar</Text>
+          <Seg value={terms} options={TERM_MODES} onChange={setTerms} />
           {up !== null ? (
             <View style={{ gap: 6, marginTop: 6 }}>
               <GrowBar value={up} height={6} delay={0} />
