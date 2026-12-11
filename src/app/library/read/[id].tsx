@@ -34,8 +34,10 @@ import { BASES } from '@/features/english/vocab/base';
 import { decay, STATUS_UI } from '@/features/english/vocab/srs';
 import { CORE_WORDS } from '@/features/english/data/core';
 import { say } from '@/features/english/speak';
+import { FixSheet } from '@/features/library/fix-sheet';
+import { downloadTranslation, getJob, jobOfEbook, saveFix } from '@/features/library/translate';
 import {
-  doneShare, getState, partKey, readMinutes, savedText, saveState,
+  doneShare, getState, partKey, readMinutes, savedText, saveState, saveText,
   type EBlock, type EState, type EText,
 } from '@/features/library/ebook';
 
@@ -54,6 +56,8 @@ export default function Reader() {
   const [st, setSt] = useState<EState | null>(null);
   const [err, setErr] = useState('');
   const [menu, setMenu] = useState(false);
+  const [show, setShow] = useState<'tr' | 'o' | 'both'>('tr');   // tarjima qilingan kitob: tarjima / asli / ikkalasi
+  const [fixIdx, setFixIdx] = useState<number | null>(null);    // tuzatilayotgan xatboshi (qism ichidagi raqami)
   const [frac, setFrac] = useState(0);         // qism ichida qancha o'qildi (0..1)
 
   // ── Yuklash: kitobni server tayyorlaydi, telefon tayyor nusxani bir marta yuklab oladi ──
@@ -74,6 +78,16 @@ export default function Reader() {
   const load = useCallback(async () => {
     if (!ebookId) return;
     setErr('');
+    // PDF tarjimondan kelgan kitob: matn serverdagi tarjimadan (bir marta yuklanadi, keyin internetsiz)
+    const trJob = jobOfEbook(ebookId);
+    if (trJob) {
+      try {
+        const t = await savedText(ebookId);
+        return open(t ?? (await downloadTranslation(await getJob(trJob))));
+      } catch (e) {
+        return setErr(e instanceof Error ? e.message : String(e));
+      }
+    }
     try {
       const t = await savedText(ebookId);
       if (t?.server && (t.glossV ?? 0) >= GLOSS_V) return open(t);
@@ -328,6 +342,25 @@ export default function Reader() {
       quote(b.t);
     } else lastTap.current = { at: now, i };
   };
+  const isTr = !!jobOfEbook(ebookId);
+  /** Tarjimani tuzatish: serverga yoziladi, telefondagi nusxa ham yangilanadi. */
+  const applyFix = async (bi: number, fix: string) => {
+    const b = part.blocks[bi];
+    const job = jobOfEbook(ebookId);
+    if (!job || b.s === undefined) return;
+    await saveFix(job, b.s, fix);
+    if (!fix) {
+      // asliga qaytarish: Gemini tarjimasi serverda — matn qayta yuklanadi (o'qish joyi saqlanadi)
+      setText(await downloadTranslation(await getJob(job)));
+    } else {
+      const next = { ...text };
+      const blk = next.chapters[st.pos.c].parts[st.pos.p].blocks[bi];
+      blk.t = fix; blk.x = 1;
+      await saveText(next);
+      setText(next);
+    }
+    flash(fix ? '✓ Tuzatish saqlandi' : 'Tuzatish olib tashlandi');
+  };
   const anyOpen = !!card || !!sel;
   const closeAll = () => { if (card) closeCard(); setSel(null); };
 
@@ -357,6 +390,15 @@ export default function Reader() {
           </Pressable>
         </View>
       )}
+      {isTr && (
+        <View style={s.seg}>
+          {([['tr', 'Tarjima'], ['o', 'Asli'], ['both', 'Ikkalasi']] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setShow(k)} style={[s.segBtn, show === k && s.segOn]}>
+              <T size={13} bold={show === k} color={show === k ? C.text : C.dim}>{l}</T>
+            </Pressable>
+          ))}
+        </View>
+      )}
 
       {other && <T dim size={12} style={{ paddingHorizontal: PAD }}>Boshqa kitob taymeri ishlayapti — bu o'qish vaqti hisoblanmaydi.</T>}
 
@@ -367,8 +409,11 @@ export default function Reader() {
         contentContainerStyle={{ paddingHorizontal: PAD + 6, paddingTop: 18, paddingBottom: 40, gap: font * 0.75 }}>
         {st.pos.p === 0 && <Text style={[s.chTitle, { fontFamily: family }]}>{ch.title}</Text>}
         {st.pos.p === 0 && ch.notes && <ChapterNotesCard notes={ch.notes} />}
-        {part.blocks.map((b, i) => (
+        {part.blocks.map((b0, i) => {
+          const b = isTr && show === 'o' && b0.o ? { ...b0, t: b0.o } : b0;
+          return (
           <View key={`${key}-${i}`} onLayout={(e) => { ys.current[i] = e.nativeEvent.layout.y; }}>
+            {isTr && b0.f && !b0.x ? <View style={s.flagDot} /> : null}
             <Text selectable={false} onPress={() => onBlockTap(b, i)} suppressHighlighting style={[
               { color: C.text, fontSize: font, lineHeight: font * 1.6, fontFamily: family },
               b.k === 'h' && { fontWeight: '700', fontSize: font + 2, marginTop: font * 0.6 },
@@ -396,8 +441,12 @@ export default function Reader() {
                 );
               })}
             </Text>
+            {isTr && show === 'both' && b0.o ? (
+              <Text style={{ color: C.dim, fontSize: font - 3, lineHeight: (font - 3) * 1.5, marginTop: 4, fontFamily: family }}>{b0.o}</Text>
+            ) : null}
           </View>
-        ))}
+          );
+        })}
 
         {/* Qism oxiri: fikr va muhokama */}
         <View style={s.endCard}>
@@ -450,8 +499,19 @@ export default function Reader() {
             <Pressable style={s.selBtn} onPress={() => { quote(part.blocks[sel.i].t); setSel(null); }}><T size={14}>❝ Xatboshini</T></Pressable>
             <Pressable style={s.selBtn} onPress={() => { addMark(sel.i); flash('🔖 Belgi qo\'yildi'); setSel(null); }}><T size={14}>🔖 Belgi</T></Pressable>
             <Pressable style={s.selBtn} onPress={() => { const t = sel.text; setSel(null); discuss(t.trim()); }}><T size={14}>💬 Ustozdan so'rash</T></Pressable>
+            {isTr && part.blocks[sel.i]?.o !== undefined && (
+              <Pressable style={[s.selBtn, { borderColor: C.gold }]} onPress={() => { setFixIdx(sel.i); setSel(null); }}>
+                <T size={14} color={C.gold}>🔤 Asli · tuzatish</T>
+              </Pressable>
+            )}
           </View>
         </View>
+      )}
+
+      {fixIdx !== null && part.blocks[fixIdx] && (
+        <FixSheet orig={part.blocks[fixIdx].o ?? ''} text={part.blocks[fixIdx].t} fixed={!!part.blocks[fixIdx].x}
+          flag={part.blocks[fixIdx].x ? null : part.blocks[fixIdx].f} bottom={insets.bottom}
+          onClose={() => setFixIdx(null)} onSave={(fix) => applyFix(fixIdx, fix)} />
       )}
 
       {!!toast && <View pointerEvents="none" style={[s.toast, { top: insets.top + 56 }]}><T size={13} color={C.onAccent} bold>{toast}</T></View>}
@@ -482,5 +542,9 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: C.cardBorder, backgroundColor: C.bg },
   nav: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', gap: 6 },
+  seg: { flexDirection: 'row', gap: 4, marginHorizontal: PAD, marginVertical: 6, padding: 3, borderRadius: 18, backgroundColor: C.card },
+  segBtn: { flex: 1, height: 32, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: C.surface2 },
+  flagDot: { position: 'absolute', left: -12, top: 12, width: 6, height: 6, borderRadius: 3, backgroundColor: '#E59A7A' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder },
 });

@@ -134,7 +134,8 @@ function Dot({ on }: { on: boolean }) {
 
 // ── Belgilar (chiziqli SVG) ───────────────────────────────────────────────────
 export type IconName = 'stats' | 'grammar' | 'listen' | 'write' | 'speak' | 'film' | 'book' | 'check' | 'chevron'
-  | 'plus' | 'crown' | 'swords' | 'shield' | 'steps' | 'knight' | 'gear' | 'open';
+  | 'plus' | 'crown' | 'swords' | 'shield' | 'steps' | 'knight' | 'gear' | 'open'
+  | 'upload' | 'download' | 'translate' | 'edit' | 'back' | 'trash' | 'refresh';
 export function Icon({ name, color = C.dim, size = 20 }: { name: IconName; color?: string; size?: number }) {
   const p = { stroke: color, strokeWidth: 1.7, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
@@ -156,6 +157,13 @@ export function Icon({ name, color = C.dim, size = 20 }: { name: IconName; color
       {name === 'knight' && <Path {...p} d="M8 20h9M9 20c0-4 2-5 2-8l-4 1-1-2 5-6c3 0 6 3 6 8v7" />}
       {name === 'gear' && <><Circle {...p} cx={12} cy={12} r={3} /><Path {...p} d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" /></>}
       {name === 'open' && <Path {...p} d="M4 5h7a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-5a3 3 0 00-3 3v12a2 2 0 012-2h6z" />}
+      {name === 'upload' && <><Path {...p} d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><Path {...p} d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" /></>}
+      {name === 'download' && <Path {...p} d="M12 4v11M7 10l5 5 5-5M5 20h14" />}
+      {name === 'translate' && <Path {...p} d="M4 5h8M8 3v2M5 13c2-2 4-5 5-8M6 9c1 2 3 4 5 5M13 21l4-9 4 9M14.5 18h5" />}
+      {name === 'edit' && <Path {...p} d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" />}
+      {name === 'back' && <Path {...p} d="M15 6l-6 6 6 6" />}
+      {name === 'trash' && <Path {...p} d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />}
+      {name === 'refresh' && <Path {...p} d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" />}
     </Svg>
   );
 }

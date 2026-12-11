@@ -94,6 +94,17 @@ function Books() {
         </Animated.View>
       ) : null}
 
+      <Animated.View entering={enter(3)}>
+        <Tile onPress={() => router.push('/library/tarjima')} label="PDF tarjima" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={LX.iconBox}><Icon name="translate" color={C.gold} size={22} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={LX.value}>PDF tarjima</Text>
+            <Text style={LX.dim}>Kitobni istalgan tilga — yangi PDF yoki shu yerda o'qish</Text>
+          </View>
+          <Icon name="chevron" color={C.dim} size={18} />
+        </Tile>
+      </Animated.View>
+
       {missing.map((e, i) => (
         <Animated.View key={e.id} entering={enter(3 + i)}>
           <Tile onPress={() => addEbook(e.id)} style={{ borderColor: C.goldSoft }} label={`${e.title} — qo'shish`}>

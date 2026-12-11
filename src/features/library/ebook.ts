@@ -18,7 +18,11 @@ export const EBOOKS: Record<string, EbookInfo> = {
 
 // ── Matn tuzilishi ───────────────────────────────────────────────────────────
 /** h — sarlavha, p — xatboshi, q — iqtibos (tvit), li — ro'yxat bandi */
-export interface EBlock { k: 'h' | 'p' | 'q' | 'li'; t: string }
+export interface EBlock {
+  k: 'h' | 'p' | 'q' | 'li'; t: string;
+  // Tarjima qilingan kitob (PDF tarjimon): o — asli, s — serverdagi xatboshi raqami, f — shubhali belgisi, x — tuzatilgan
+  o?: string; s?: number; f?: string; x?: 1;
+}
 export interface EPart { blocks: EBlock[]; words: number }
 export interface EChapter { id: string; title: string; parts: EPart[]; notes?: ChapterNotes }   // notes — o'zbekcha bob tahlili
 export interface EText {
