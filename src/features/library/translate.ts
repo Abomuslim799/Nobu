@@ -30,7 +30,8 @@ export interface Seg { i: number; page: number; kind: 'h' | 'p' | 'li' | 'img'; 
 export interface EvalResult {
   date: string; model: string; sentences: number; chrf: number; errors_per_100: number; major_per_100: number;
   clean_sentences_pct: number; by_category: Record<string, number>; unknown_per_1000_words: number;
-  unknown_per_1000_words_reference: number;
+  unknown_per_1000_words_reference: number; prompt_v?: number; review?: boolean;
+  prev?: { date: string; prompt_v?: number; chrf: number; errors_per_100: number; major_per_100: number; clean_sentences_pct: number };
   worst?: { en: string; ref: string; mt: string; chrf: number; errors: { cat: string; sev: string; span?: string; fix?: string }[] }[];
 }
 

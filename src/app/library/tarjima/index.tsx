@@ -179,7 +179,7 @@ function QualityCard({ ev }: { ev: { status: string; done?: number; total?: numb
     <Tile style={{ gap: 10, padding: 16, marginTop: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={[LX.label, { color: BLUE }]}>Gemini sifati · EN → UZ</Text>
-        <Text style={LX.dim}>{r ? `${r.sentences} gap · ${r.date}` : ev?.status === 'running' || ev?.status === 'queued' ? `sinov: ${ev.done ?? 0}/${ev.total ?? 200}` : 'sinov kutilmoqda'}</Text>
+        <Text style={LX.dim}>{r ? `${r.sentences} gap · ${r.review ? 'muharrir bilan · ' : ''}${r.date}` : ev?.status === 'running' || ev?.status === 'queued' ? `sinov: ${ev.done ?? 0}/${ev.total ?? 200}` : 'sinov kutilmoqda'}</Text>
       </View>
       {r ? (
         <>
@@ -188,6 +188,11 @@ function QualityCard({ ev }: { ev: { status: string; done?: number; total?: numb
             <Stat v={`${r.errors_per_100}`} l="xato / 100 gap" sub={`jiddiy: ${r.major_per_100}`} />
             <Stat v={`${r.clean_sentences_pct}%`} l="xatosiz gaplar" />
           </View>
+          {r.prev && (
+            <Text style={[LX.dim, { color: C.text }]}>
+              Oldingi sinovga nisbatan: chrF {r.prev.chrf} → {r.chrf} · xato {r.prev.errors_per_100} → {r.errors_per_100} · jiddiy {r.prev.major_per_100} → {r.major_per_100}
+            </Text>
+          )}
           <Text style={LX.dim}>
             Imlo: 1000 so'zda {r.unknown_per_1000_words} ta lug'atda yo'q so'z (professional tarjimada — {r.unknown_per_1000_words_reference})
           </Text>
