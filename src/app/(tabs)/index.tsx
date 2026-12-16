@@ -38,7 +38,7 @@ export default function Today() {
 
   // Miya jurnali — ekranga qaytganda yangilanadi
   const [log, setLog] = useState<BrainEntry[]>([]);
-  useFocusEffect(useCallback(() => { getBrainLog().then(setLog); reloadVocab(); reloadDrill(); }, [reloadVocab, reloadDrill]));
+  useFocusEffect(useCallback(() => { if (!(ARCHIVE.brainGames && ARCHIVE.chess)) getBrainLog().then(setLog); reloadVocab(); reloadDrill(); }, [reloadVocab, reloadDrill]));
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const todayLog = log.filter((e) => e.at >= start.getTime());
 
@@ -60,8 +60,8 @@ export default function Today() {
       done: drillToday > 0, go: () => router.push('/english/drill') },
     ...(ARCHIVE.brainGames ? [] : [{ icon: weakGame.icon, label: `Miya: ${weakGame.title}`, sub: `zaif tomon — ${weakTitle}${weak.count ? ` (oxirgi ${weak.recent}%)` : ' (hali sinalmagan)'}`,
         done: todayLog.some((e) => e.skill !== 'chess'), go: () => router.push(`/brain/${weakGame.id}`) }]),
-      { icon: '♟️', label: 'Shaxmat: 5 masala', sub: 'taktika — har kuni',
-        done: todayLog.some((e) => e.skill === 'chess'), go: () => router.push('/chess') },
+      ...(ARCHIVE.chess ? [] : [{ icon: '♟️', label: 'Shaxmat: 5 masala', sub: 'taktika — har kuni',
+        done: todayLog.some((e) => e.skill === 'chess'), go: () => router.push('/chess') }]),
       ...(() => {
         const sl = SCI.find((l) => !data.lessons[`sci-${l.id}`]);
         const doneToday = SCI.some((l) => data.lessons[`sci-${l.id}`]?.day === dayKey());

@@ -18,7 +18,7 @@ export const AREA_META: Record<Area, { title: string; short: string; icon: strin
 };
 export const AREAS: Area[] = ['en', 'math', 'geo', 'phys', 'brain', 'chess'];
 /** Arxivdagi bo'limlar (features/archive.ts) — FR va testlarga kirmaydi. */
-export const ARCHIVED_AREAS: Area[] = [...(ARCHIVE.science ? (['math', 'geo', 'phys'] as Area[]) : []), ...(ARCHIVE.brainGames ? (['brain'] as Area[]) : [])];
+export const ARCHIVED_AREAS: Area[] = [...(ARCHIVE.science ? (['math', 'geo', 'phys'] as Area[]) : []), ...(ARCHIVE.brainGames ? (['brain'] as Area[]) : []), ...(ARCHIVE.chess ? (['chess'] as Area[]) : [])];
 export const offAreas = (disabled: Area[]): Area[] => [...new Set([...disabled, ...ARCHIVED_AREAS])];
 export const ACTIVE_AREAS: Area[] = AREAS.filter((a) => !ARCHIVED_AREAS.includes(a));
 

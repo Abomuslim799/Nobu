@@ -19,6 +19,7 @@ import {
   AREAS, MUZ_MAX, PRICE, START, autoRank, offAreas, dayXP, overall, rankOf, streakBonus, update,
   type Area, type FRState, type RankId, type TestKind,
 } from '@/features/assessment/rating';
+import { ARCHIVE } from '@/features/archive';
 import type { Q } from '@/features/assessment/questions';
 import { idleFor, markActive } from '@/core/activity';
 import { addDays, dayKey } from '@/core/date';
@@ -226,7 +227,7 @@ export function RatingProvider({ children }: { children: ReactNode }) {
   }, [ready, todayOk, today, m.bonus, value.streak]);
 
   // Shaxmat reytingi → FR (ochilganda)
-  useEffect(() => { if (ready) value.syncChess(); }, [ready]);    
+  useEffect(() => { if (ready && !ARCHIVE.chess) value.syncChess(); }, [ready]);    
 
   // Widget va kechki eslatma uchun holat (bo'limlar FR — katta widget ustunchalari)
   const areasKey = JSON.stringify(Object.fromEntries(AREAS.filter((a) => !offAreas(m.disabled).includes(a)).map((a) => [a, Math.round(m.fr[a].r)])));

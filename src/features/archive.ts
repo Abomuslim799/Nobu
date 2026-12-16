@@ -4,6 +4,7 @@
  *   science    — Matematika, Geometriya, Fizika (eski metodika) va v2 Qiyalik sinovi
  *   it         — IT yo'nalishlari (eski metodika)
  *   brainGames — Miya o'yinlari (shaxmatdan tashqari)
+ *   chess      — Shaxmat (masalalar, bot, debyutlar, chess.com tahlili) — o'rganish to'xtatilgan; Miya bo'limi butunlay yashirin
  *   uzAudio    — so'zlar tarjimasining o'zbekcha ovozi (Sardor): kartochka tugmasi va testdagi audioUz savoli
  */
-export const ARCHIVE = { science: true, it: true, brainGames: true, uzAudio: true } as const;
+export const ARCHIVE = { science: true, it: true, brainGames: true, chess: true, uzAudio: true } as const;
