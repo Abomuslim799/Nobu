@@ -13,7 +13,7 @@ let st: DL = { kind: null, ready: 0, active: [], failed: 0, err: '', msg: '' };
 let stopFlag = false;
 const subs = new Set<(d: DL) => void>();
 const emit = (p: Partial<DL>) => { st = { ...st, ...p }; subs.forEach((f) => f(st)); };
-const PAR = 3;                                   // bir vaqtda 3 ta sura
+const PAR = 6;                                   // bir vaqtda 6 ta sura (iOS bitta saytga ko'pi bilan 6 ta ulanish ochadi)
 
 async function one(kind: 'text' | 'audio', s: number) {
   if (kind === 'text') { await loadChapter(s); return; }
