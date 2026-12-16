@@ -8,7 +8,7 @@
 import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { Marcellus_400Regular } from '@expo-google-fonts/marcellus';
 import { useFonts, YoungSerif_400Regular } from '@expo-google-fonts/young-serif';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Updates from 'expo-updates';
 import { useEffect } from 'react';
@@ -16,14 +16,17 @@ import { Appearance, DevSettings, View } from 'react-native';
 
 import { StoreProvider, markActive } from '@/store';
 import { C, SCHEME } from '@/core/theme';
+import { routeChanged, touched } from '@/core/perf';
 
 const NO_SWIPE = { gestureEnabled: false, fullScreenGestureEnabled: false };
 
 export default function RootLayout() {
+  const path = usePathname();
+  useEffect(() => { routeChanged(path); }, [path]);
   useFonts({ YoungSerif_400Regular, Marcellus_400Regular, Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   return (
     <StoreProvider>
-      <View style={{ flex: 1 }} onTouchStart={markActive}>
+      <View style={{ flex: 1 }} onTouchStart={() => { markActive(); touched(); }}>
         <StatusBar style={SCHEME === 'light' ? 'dark' : 'light'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg },
           gestureEnabled: true, fullScreenGestureEnabled: true, animation: 'slide_from_right' }}>

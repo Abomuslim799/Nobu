@@ -8,6 +8,7 @@ import { Alert, DevSettings, Pressable, TextInput, View } from 'react-native';
 import * as Updates from 'expo-updates';
 
 import { backupNow, lastBackup, restoreLatest } from '@/core/backup';
+import { onPerf, perfData } from '@/core/perf';
 import { getConfig, saveConfig, testConnection } from '@/core/server';
 import { C, THEMES, THEME_ID, setTheme } from '@/core/theme';
 import { Button, Card, T } from '@/core/ui/kit';
@@ -128,3 +129,30 @@ const input = {
   color: C.text, fontSize: 16, padding: 12, borderRadius: 12,
   backgroundColor: C.codeBg, borderWidth: 1, borderColor: C.cardBorder,
 } as const;
+
+/** Tezlik: sahifalar necha ms da ochildi va ilova qayerda qotdi (telefonda sekinlikni topish uchun). */
+export function SpeedBox() {
+  const [d, setD] = useState(perfData());
+  useEffect(() => onPerf(() => setD(perfData())), []);
+  const name = (r: string) => (r === '/' ? 'Bosh sahifa' : r);
+  const col = (ms: number) => (ms > 1500 ? C.red : ms > 600 ? C.gold : C.good);
+  return (
+    <Card style={{ gap: 8 }}>
+      <T bold>⏱ Tezlik</T>
+      <T dim size={13}>Bosh sahifadan bo'limlarni bir-bir ochib, shu yerga qayting va skrinshot yuboring.</T>
+      {d.navs.length === 0 ? <T dim size={13}>Hali o'lchov yo'q.</T> : d.navs.slice(0, 12).map((n, i) => (
+        <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T size={13} style={{ flex: 1 }} lines={1}>{name(n.route)}</T>
+          <T size={13} bold color={col(n.ms)}>{n.ms} ms</T>
+        </View>
+      ))}
+      {d.stalls.length > 0 && <T bold size={13} style={{ marginTop: 6 }}>Qotishlar</T>}
+      {d.stalls.slice(0, 8).map((n, i) => (
+        <View key={`s${i}`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T size={13} dim style={{ flex: 1 }} lines={1}>{name(n.route)}</T>
+          <T size={13} color={col(n.ms)}>{n.ms} ms</T>
+        </View>
+      ))}
+    </Card>
+  );
+}

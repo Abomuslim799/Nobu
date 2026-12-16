@@ -12,7 +12,7 @@ import { C } from '@/core/theme';
 import { Bar, Button, Card, Screen, T, Title } from '@/core/ui/kit';
 import { SCOPES, clearAudio, compare, syncAudio, usage, type Scope, type SyncState } from '@/features/english/audioCache';
 import { RATES, useRate } from '@/features/english/speak';
-import { ServerLink, ThemePick } from '@/features/settings/parts';
+import { ServerLink, SpeedBox, ThemePick } from '@/features/settings/parts';
 import { useProgress } from '@/store';
 
 export default function Settings() {
@@ -34,6 +34,8 @@ export default function Settings() {
   return (
     <Screen>
       <Title>Sozlamalar</Title>
+
+      <SpeedBox />
 
       <AudioBox />
 
