@@ -9,6 +9,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { dayKey } from '@/core/date';
 import { pushPlan } from '@/core/server';
+import { firstFrame } from '@/core/perf';
 import { C, FONT_INSCR, FONT_UI } from '@/core/theme';
 import { Screen } from '@/core/ui/kit';
 import { AREAS, byArea, fmtMin, minutesOn, type Act } from '@/features/life/model';
@@ -28,7 +29,7 @@ export default function Bugun() {
   const [toast, setToast] = useState<{ text: string; id: string } | null>(null);
   const tRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [todo, setTodo] = useState<{ done: number; total: number } | null>(null);
-  useEffect(() => { scheduleEvening(); todaySummary().then(setTodo); }, []);
+  useEffect(() => { firstFrame(); scheduleEvening(); todaySummary().then(setTodo); }, []);
 
   const top = l?.days[today]?.top ?? [];
   const done = top.filter((t) => t.done).length;
@@ -134,7 +135,7 @@ export default function Bugun() {
         ) : null}
 
         <Pressable onPress={() => router.push('/hayot/kechki')} style={s.link} accessibilityRole="button">
-          <View style={{ flex: 1 }}><Text style={s.linkT}>Kechki tahlil va ertangi 3 ta</Text><Text style={s.dim}>har kuni 20:30 da eslatadi</Text></View><Text style={s.dim}>›</Text>
+          <View style={{ flex: 1 }}><Text style={s.linkT}>Kechki tahlil va ertangi 3 ta</Text><Text style={s.dim}>har kuni {l?.evening ?? '20:30'} da eslatadi</Text></View><Text style={s.dim}>›</Text>
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable onPress={() => router.push('/hayot/hafta')} style={[s.link, { flex: 1 }]} accessibilityRole="button"><Text style={s.linkT}>Hafta ›</Text></Pressable>

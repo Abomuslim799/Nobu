@@ -6,6 +6,8 @@
  */
 import { AppState } from 'react-native';
 
+const JS_START = Date.now();
+let start = 0;                // JS yuklangandan bosh sahifaning birinchi kadrigacha (ms)
 let lastTouch = 0;
 let route = '/';
 export interface NavRec { route: string; ms: number; at: number }
@@ -45,5 +47,7 @@ setInterval(() => {
   expect = now + 100;
 }, 100);
 
-export const perfData = () => ({ navs: [...navs], stalls: [...stalls] });
+export const perfData = () => ({ navs: [...navs], stalls: [...stalls], start });
+/** Bosh sahifa birinchi marta chizildi. */
+export function firstFrame() { if (start) return; requestAnimationFrame(() => requestAnimationFrame(() => { start = Date.now() - JS_START; emit(); })); }
 export function onPerf(f: () => void) { subs.add(f); return () => { subs.delete(f); }; }

@@ -4,7 +4,15 @@
  * (_layout.tsx), shuning uchun barcha StyleSheet'lar to'g'ri rangni oladi.
  */
 
+import { StyleSheet } from 'react-native';
+
 import { getSync, setSync } from '@/core/theme-store';
+
+/** Ilovadagi barcha StyleSheet'lar ro'yxati — mavzu almashganda ranglari joyida yangilanadi (qayta yuklamasdan). */
+const SHEETS: Record<string, Record<string, unknown>>[] = [];
+try {
+  (StyleSheet as { create: unknown }).create = <T,>(o: T): T => { SHEETS.push(o as Record<string, Record<string, unknown>>); return o; };
+} catch { /* o'zgartirib bo'lmadi — eski yo'l: qayta ochish */ }
 
 const TUN = {
   bg: '#0A1220',
@@ -83,11 +91,29 @@ export const THEME_KEY = 'farobiy.theme';
 function chosen(): string {
   return getSync(THEME_KEY) ?? 'samarqand';
 }
-export const THEME_ID = chosen();
-export const SCHEME: 'dark' | 'light' = THEME_ID === 'kun' ? 'light' : 'dark';
-export const C = (THEMES.find((t) => t.id === THEME_ID) ?? THEMES[0]).c;
-/** Mavzuni almashtirish — saqlaydi va ilovani qayta yuklaydi. */
-export function setTheme(id: string) { setSync(THEME_KEY, id); }
+export let THEME_ID = chosen();
+export let SCHEME: 'dark' | 'light' = THEME_ID === 'kun' ? 'light' : 'dark';
+/** Joriy ranglar — o'zgaruvchan nusxa (mavzu almashsa, shu obyekt yangilanadi). */
+export const C: typeof TUN = { ...(THEMES.find((t) => t.id === THEME_ID) ?? THEMES[0]).c };
+
+const subs = new Set<(id: string) => void>();
+export const onTheme = (f: (id: string) => void) => { subs.add(f); return () => { subs.delete(f); }; };
+
+/** Mavzuni almashtirish: saqlaydi, ranglarni joyida yangilaydi va ilova qobig'ini qayta chizdiradi (qayta yuklash shart emas). */
+export function setTheme(id: string) {
+  const next = (THEMES.find((t) => t.id === id) ?? THEMES[0]).c;
+  setSync(THEME_KEY, id);
+  const map = new Map<string, string>();
+  for (const k of Object.keys(next) as (keyof typeof TUN)[]) if (!map.has(C[k])) map.set(C[k], next[k]);
+  for (const sheet of SHEETS) for (const st of Object.values(sheet)) {
+    if (!st || typeof st !== 'object') continue;
+    for (const [k, v] of Object.entries(st)) if (typeof v === 'string' && map.has(v)) { try { (st as Record<string, unknown>)[k] = map.get(v); } catch { /* muzlatilgan */ } }
+  }
+  Object.assign(C, next);
+  THEME_ID = id;
+  SCHEME = id === 'kun' ? 'light' : 'dark';
+  subs.forEach((f) => f(id));
+}
 
 /** Sarlavha shrifti (madrasa kitobi ruhi). Yuklanmagan bo'lsa — tizim shrifti. */
 export const FONT_DISPLAY = 'YoungSerif_400Regular';

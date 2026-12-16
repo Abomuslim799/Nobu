@@ -71,7 +71,7 @@ export const life = {
   setEval(week: string, act: string, e: Eval) { upd((l) => ({ ...l, evals: { ...l.evals, [week]: { ...l.evals[week], [act]: e } } })); },
   setBalance(week: string, v: 'ha' | 'qisman' | 'yoq') { upd((l) => ({ ...l, balance: { ...l.balance, [week]: v } })); },
   setSprint(s?: { from: string; to: string }) { upd((l) => ({ ...l, sprint: s })); },
-  setLimits(p: Partial<Pick<Life, 'minOila' | 'minSog' | 'workEnd'>>) { upd((l) => ({ ...l, ...p })); },
+  setLimits(p: Partial<Pick<Life, 'minOila' | 'minSog' | 'workEnd' | 'evening'>>) { upd((l) => ({ ...l, ...p })); if (p.evening) scheduleEvening(true); },
 };
 
 export function useLife() {
@@ -84,17 +84,20 @@ export function useLife() {
   return l;
 }
 
-/** Har kuni 20:30 da "Kechki tahlil" eslatmasi (bir marta qo'yiladi). */
-export async function scheduleEvening() {
+/** Har kuni (standart 20:30) "Kechki tahlil" eslatmasi. force — vaqt o'zgarganda qayta qo'yish. */
+export async function scheduleEvening(force = false) {
   if (Platform.OS === 'web') return;
   try {
     const all = await Notifications.getAllScheduledNotificationsAsync();
-    if (all.some((n) => n.content.data?.kind === 'kechki')) return;
+    const old = all.filter((n) => n.content.data?.kind === 'kechki');
+    if (old.length && !force) return;
+    for (const n of old) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+    const [hour, minute] = ((await load()).evening ?? '20:30').split(':').map(Number);
     const p = await Notifications.getPermissionsAsync();
     if (!p.granted && !(await Notifications.requestPermissionsAsync()).granted) return;
     await Notifications.scheduleNotificationAsync({
       content: { title: 'Kechki tahlil', body: 'Bugun qanday o\'tdi? Ertangi 3 ta ishni tanlang.', data: { kind: 'kechki', url: '/hayot/kechki' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 20, minute: 30 },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute },
     });
   } catch { /* ruxsat yo'q */ }
 }

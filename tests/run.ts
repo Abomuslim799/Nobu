@@ -15,12 +15,6 @@ import { KEYS, legacyTarget, localOnly } from '@/core/keys';
 import { addDays, lastDays } from '@/core/date';
 import { update, START, dayXP, streakBonus, overall, rankOf } from '@/features/assessment/rating';
 import { TOPICS2 } from '@/features/lesson2/topics';
-import { botParams, classify, gameAccuracy, rateGame, winPct } from '@/features/chess/analysis';
-import { openingName, practiceNext, inPractice } from '@/features/chess/openings';
-import { bestGrab, evalText, mateIn1 } from '@/features/chess/review';
-import { decide, freshMem, hanging, intentOf, openKind } from '@/features/chess/talk';
-import phrasesJ from '@content/chess/phrases.json';
-import { LESSONS as OPEN, deviation, matches, nextBox, nextMoves, noteFor } from '@/features/chess/lessons';
 import { MODES, feynScore, parseNum, slope, standalone, type XY } from '@/features/lesson2/types';
 import { addMistake, answerMistake, dayPlan, drillCount, matches as enMatch, statusOf, weekOf, weekday } from '@/features/english/drill/logic';
 import { TOPICS as DRILL } from '@/features/english/drill/topics';
@@ -190,48 +184,6 @@ for (const t of Object.values(TOPICS2)) for (const m of MODES) for (let rep = 0;
   });
 }
 
-// Shaxmat: baholash, aniqlik, bot kuchi, debyut bazasi
-{
-  ok(Math.abs(winPct(0) - 50) < 1e-9 && winPct(300) > 70 && winPct(-300) < 30, 'winPct');
-  const st = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const b = { cp: 30, depth: 12, pv: ['e2e4'], best: 'e2e4' };
-  ok(classify({ fenBefore: st, played: 'e2e4', before: b, after: { cp: -30, depth: 12, pv: ['e7e5'], best: 'e7e5' } }).label === 'best', 'classify best');
-  ok(classify({ fenBefore: st, played: 'g2g4', before: b, after: { cp: 600, depth: 12, pv: ['d7d5'], best: 'd7d5' } }).label === 'blunder', 'classify blunder');
-  ok(classify({ fenBefore: st, played: 'a2a3', before: b, after: { cp: 60, depth: 12, pv: ['e7e5'], best: 'e7e5' } }).label === 'inaccuracy', 'classify inaccuracy');
-  ok(classify({ fenBefore: st, played: 'a2a3', before: { cp: 400, depth: 12, pv: ['e2e4'], best: 'e2e4' }, after: { cp: -50, depth: 12, pv: ['e7e5'], best: 'e7e5' } }).label === 'miss', 'classify miss');
-  ok(gameAccuracy([0, 0]) >= 99 && gameAccuracy([30]) < 30, 'accuracy');
-  ok(botParams(800).skill === 0 && botParams(2200).skill === 16 && botParams(1275).depth > botParams(800).depth, 'botParams');
-  ok(rateGame(1000, 0, 1275, 1) > 1020 && rateGame(1000, 0, 1275, 0) > 990 && rateGame(1000, 0, 1275, 0) < 1000, 'rateGame: yutsa ko\'p, yutqazsa oz');
-  ok(openingName('rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3')?.startsWith('Indian') || !!openingName('rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3'), 'openingName');
-  ok(practiceNext('kid', []) === 'd2d4' && inPractice('kid', ['d2d4', 'g8f6']) && !inPractice('kid', ['e2e4']), 'practice KID');
-  ok(practiceNext('austrian', ['e2e4']) === 'd7d6', 'practice Austrian');
-  // Tahlil izohi: osilgan dona va bir yurishda mat
-  ok(bestGrab('rnb1kbnr/pppp1ppp/8/4p1q1/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq - 0 3')?.piece === 'farzin', 'bestGrab: farzin osilgan');
-  ok(bestGrab('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2') === null, 'bestGrab: hech narsa');
-  ok(mateIn1('rnbqkbnr/ppppp2p/5p2/6p1/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3') === 'Qh5#', 'mateIn1');
-  // Debyut darslari: hamma variant qonuniy (yuklanishda o'giriladi), izohlar variant ichida, mos kelish va chiqish joyi
-  for (const l of OPEN) for (const x of l.lines) {
-    ok(x.uci.length === x.san.length, `dars ${l.id}/${x.name}`);
-    for (const k of Object.keys(x.notes)) ok(Number(k) >= 1 && Number(k) <= x.uci.length, `izoh ${l.id}/${x.name} #${k}`);
-  }
-  const it = OPEN.find((l) => l.id === 'italian')!;
-  ok(nextMoves(it, ['e2e4', 'e7e5']).join() === 'g1f3' && noteFor(it, ['e2e4']) !== null, 'italian nextMoves/noteFor');
-  const gm = { color: 'w' as const, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'b1c3'] };
-  ok(matches(it, gm) && deviation(it, { ...gm, id: 'x', url: '', at: 0, result: 'win', me: 0, opp: 0, oppName: '', tc: '', base: 0, clocks: [] })?.ply === 6, 'deviation: 4.Nc3 (c3 emas)');
-  ok(nextBox(undefined, true).box === 1 && nextBox({ box: 2, due: 0, done: 1 }, true).box === 3 && nextBox({ box: 4, due: 0, done: 1 }, false).box === 1, 'Leitner');
-  // Farobiy gaplari: maqsad, osilgan dona, bo'laklar mavjud
-  const S0 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  ok(intentOf(S0, 'e2e4', 0) === 'center' && intentOf('rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2', 'e4e5', 2) === 'knight', 'intentOf');
-  ok(hanging('rnbqkbnr/pppp1ppp/8/4p1B1/4P3/8/PPPP1PPP/RN1QKBNR b KQkq - 1 2') === 'b', 'hanging bishop');
-  ok(openKind('Italian Game: Giuoco Pianissimo') === 'open_italian' && openKind('Mieses Opening') === 'open_any', 'openKind');
-  const sb = decide({ mode: 'review', ply: 20, mine: true, fenBefore: 'rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2', fenAfter: 'rnbqkb1r/pppppppp/5n2/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2', u: 'e4e5', label: 'mistake', leftBook: false, opening: null, rnd: () => 0 }, freshMem());
-  ok(sb?.parts.join() === 'v_mistake,r_knight,e_defence', 'decide mistake parts');
-  const PJ = phrasesJ as Record<string, string[]>;
-  for (const k of ['short', 'great', 'outbook', 'middle', 'endgame', 'lowtime', 'oppblunder', 'try', 'v_good', 'e_tactic', 'open_any', 'hang_q', 'r_check', 'i_check', 'i_push', 'i_trade', 'i_promote', 'r_center', 'r_castle'])
-    ok((PJ[k] ?? []).length > 0, `phrase ${k}`);
-  for (const k of ['center', 'knight', 'bishop', 'rook', 'queen', 'king', 'check', 'castle', 'trade', 'push', 'promote']) ok(!!PJ[`i_${k}`] && !!PJ[`r_${k}`], `intent ${k}`);
-  ok(evalText(winPct(150)) === '+1.5' && evalText(50) === '+0.0' && evalText(100) === 'M', 'evalText');
-}
 // Sana
 ok(addDays('2026-02-28', 1) === '2026-03-01' && addDays('2026-01-01', -1) === '2025-12-31', 'addDays oy/yil');
 ok(lastDays(3, '2026-11-02').join() === '2026-10-31,2026-11-01,2026-11-02', 'lastDays');

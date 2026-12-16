@@ -29,6 +29,7 @@ export interface Life {
   minOila: number;                                   // haftasiga, daqiqa
   minSog: number;                                    // kuniga, daqiqa
   workEnd: string;                                   // '18:00'
+  evening?: string;                                  // kechki tahlil eslatmasi, '20:30'
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

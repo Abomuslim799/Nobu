@@ -4,8 +4,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Alert, DevSettings, Pressable, TextInput, View } from 'react-native';
-import * as Updates from 'expo-updates';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { backupNow, lastBackup, restoreLatest } from '@/core/backup';
 import { onPerf, perfData } from '@/core/perf';
@@ -16,19 +15,18 @@ import { Button, Card, T } from '@/core/ui/kit';
 /** 🎨 Ko'rinish: mavzu tanlash — ilova yangi ranglar bilan qayta ochiladi. */
 export function ThemePick() {
   return (
-    <Card style={{ gap: 8 }}>
-      <T bold>🎨 Ko'rinish</T>
+    <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {THEMES.map((t) => (
-          <Pressable key={t.id} onPress={() => { if (t.id === THEME_ID) return; setTheme(t.id); Updates.reloadAsync().catch(() => DevSettings.reload()); }}
+          <Pressable key={t.id} onPress={() => { if (t.id !== THEME_ID) setTheme(t.id); }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, backgroundColor: t.c.bg, borderWidth: 1.5, borderColor: t.id === THEME_ID ? t.c.green : t.c.cardBorder }}>
             <View style={{ flexDirection: 'row' }}>{[t.c.card, t.c.green, t.c.gold].map((x, i) => <View key={i} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: x, marginLeft: i ? -3 : 0 }} />)}</View>
             <T size={13} color={t.c.text}>{t.name}</T>
           </Pressable>
         ))}
       </View>
-      <T dim size={11}>Tanlansa ilova qayta ochiladi.</T>
-    </Card>
+      <T dim size={11}>Darhol almashadi.</T>
+    </View>
   );
 }
 
@@ -57,8 +55,7 @@ export function ServerLink() {
   };
 
   return (
-    <Card style={{ gap: 8 }}>
-      <T bold>🔗 Server (widget + AI)</T>
+    <View style={{ gap: 8 }}>
       <T dim size={13}>Widget uchun streak va Speaking/Writing AI shu server orqali ishlaydi.</T>
       <TextInput style={input} placeholder="https://....up.railway.app" placeholderTextColor={C.dim}
         value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
@@ -66,14 +63,12 @@ export function ServerLink() {
         value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
       <Button label="Saqlash va tekshirish" onPress={save} />
       {!!status && <T dim size={13}>{status}</T>}
-      <VoiceCheck />
-      <BackupBox />
-    </Card>
+    </View>
   );
 }
 
 /** Ustoz ovozini tekshirish: Gemini (server) ishlayaptimi, ishlamasa — sababi. */
-function VoiceCheck() {
+export function VoiceCheck() {
   const [msg, setMsg] = useState('');
   const check = async () => {
     setMsg('Tekshirilmoqda…');
@@ -89,7 +84,7 @@ function VoiceCheck() {
   );
 }
 
-function BackupBox() {
+export function BackupBox() {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const refresh = () => lastBackup()
@@ -113,8 +108,7 @@ function BackupBox() {
     "Telefondagi joriy progress oxirgi zaxira bilan almashtiriladi va ilova qayta yuklanadi.",
     [{ text: 'Bekor', style: 'cancel' }, { text: 'Tiklash', style: 'destructive', onPress: () => run(restoreLatest) }]);
   return (
-    <View style={{ gap: 8, marginTop: 6 }}>
-      <T bold>💾 Zaxira</T>
+    <View style={{ gap: 8 }}>
       <T dim size={13}>Har kuni ilova ochilganda avtomatik saqlanadi (oxirgi 14 kun serverda).</T>
       {!!info && <T dim size={13}>{info}</T>}
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -125,10 +119,10 @@ function BackupBox() {
   );
 }
 
-const input = {
+const input = StyleSheet.create({ x: {
   color: C.text, fontSize: 16, padding: 12, borderRadius: 12,
   backgroundColor: C.codeBg, borderWidth: 1, borderColor: C.cardBorder,
-} as const;
+} }).x;
 
 /** Tezlik: sahifalar necha ms da ochildi va ilova qayerda qotdi (telefonda sekinlikni topish uchun). */
 export function SpeedBox() {
@@ -137,9 +131,9 @@ export function SpeedBox() {
   const name = (r: string) => (r === '/' ? 'Bosh sahifa' : r);
   const col = (ms: number) => (ms > 1500 ? C.red : ms > 600 ? C.gold : C.good);
   return (
-    <Card style={{ gap: 8 }}>
-      <T bold>⏱ Tezlik</T>
-      <T dim size={13}>Bosh sahifadan bo'limlarni bir-bir ochib, shu yerga qayting va skrinshot yuboring.</T>
+    <View style={{ gap: 8 }}>
+      {d.start ? <T size={13}>Ilova ishga tushishi: <T size={13} bold color={col(d.start)}>{d.start} ms</T></T> : null}
+      <T dim size={13}>Bo'limlarni bir-bir ochib, shu yerga qayting va skrinshot yuboring.</T>
       {d.navs.length === 0 ? <T dim size={13}>Hali o'lchov yo'q.</T> : d.navs.slice(0, 12).map((n, i) => (
         <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T size={13} style={{ flex: 1 }} lines={1}>{name(n.route)}</T>
@@ -153,6 +147,6 @@ export function SpeedBox() {
           <T size={13} color={col(n.ms)}>{n.ms} ms</T>
         </View>
       ))}
-    </Card>
+    </View>
   );
 }

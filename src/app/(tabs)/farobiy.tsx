@@ -14,11 +14,10 @@ import { Icon, type IconName } from '@/core/ui/lux';
 
 const ALL_ITEMS = [
   { href: '/learn', icon: 'open' as IconName, title: "O'rganish", about: SUBJECTS.map((x) => x.title).join(' · ') },
-  { href: '/brain', icon: 'knight' as IconName, title: 'Miya', about: 'Shaxmat masalalari' },
   { href: '/library', icon: 'book' as IconName, title: 'Kutubxona', about: "Kitoblar va iqtiboslar" },
   { href: '/nobu', icon: null, title: 'Nobu', about: 'Yordamchi: suhbat va tahlil' },
 ] as const;
-const ITEMS = ALL_ITEMS.filter((x) => !(x.href === '/brain' && ARCHIVE.brainGames && ARCHIVE.chess));
+const ITEMS = ALL_ITEMS;
 
 export default function Farobiy() {
   return (

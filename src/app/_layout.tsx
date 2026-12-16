@@ -11,13 +11,12 @@ import { useFonts, YoungSerif_400Regular } from '@expo-google-fonts/young-serif'
 import { Stack, router, usePathname } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import * as Updates from 'expo-updates';
-import { useEffect } from 'react';
-import { Appearance, DevSettings, Platform, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StoreProvider, markActive } from '@/store';
-import { C, SCHEME } from '@/core/theme';
+import { C, SCHEME, onTheme } from '@/core/theme';
 import { routeChanged, touched } from '@/core/perf';
 
 const NO_SWIPE = { gestureEnabled: false, fullScreenGestureEnabled: false };
@@ -34,11 +33,14 @@ export default function RootLayout() {
     });
     return () => sub.remove();
   }, []);
+  // Mavzu almashsa — butun ekranlar daraxti yangi ranglar bilan qayta quriladi, keyin Sozlamalarga qaytiladi
+  const [themeKey, setThemeKey] = useState(0);
+  useEffect(() => onTheme(() => { setThemeKey((k) => k + 1); setTimeout(() => router.navigate('/sozlamalar'), 60); }), []);
   useFonts({ YoungSerif_400Regular, Marcellus_400Regular, Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   return (
     <StoreProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
-      <View style={{ flex: 1 }} onTouchStart={() => { markActive(); touched(); }}>
+      <View key={themeKey} style={{ flex: 1, backgroundColor: C.bg }} onTouchStart={() => { markActive(); touched(); }}>
         <StatusBar style={SCHEME === 'light' ? 'dark' : 'light'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg },
           gestureEnabled: true, fullScreenGestureEnabled: true, animation: 'slide_from_right' }}>
