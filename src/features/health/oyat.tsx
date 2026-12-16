@@ -7,7 +7,8 @@ import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 're
 
 import { C } from '@/core/theme';
 import { cyr2lat, nextKey, parseKey } from '@/features/health/model';
-import { audioCount, audioSaved, saveAudio, downloadAll, getVerse, lastError, loadChapter, prefetch, savedCount, surahNames, useRecite, type Verse } from '@/features/health/quran';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { audioCount, audioSaved, saveAudio, downloadAll, downloadAllAudio, savedMB, getVerse, lastError, loadChapter, prefetch, savedCount, surahNames, useRecite, type Verse } from '@/features/health/quran';
 import { psyDay, psyche } from '@/features/health/store';
 import { Box, L, Seg } from '@/features/life/parts';
 
@@ -111,6 +112,15 @@ function Downloads({ sura }: { sura: number }) {
     const fail = await downloadAll((n) => setBusy(`${n}/114`), () => stop.current);
     setTxt(savedCount()); setBusy(fail ? `${fail} ta sura yuklanmadi — qayta bosing` : null);
   };
+  const allAudio = async () => {
+    stop.current = false;
+    activateKeepAwakeAsync('quran').catch(() => {});
+    setBusy('Ovoz: 0/114');
+    const fail = await downloadAllAudio((n, s2) => setBusy(`Ovoz: ${n}/114 · ${s2}-sura yuklanmoqda · ${savedMB()} MB`), () => stop.current);
+    deactivateKeepAwake('quran');
+    setAud(audioSaved(sura)); setTxt(savedCount());
+    setBusy(stop.current ? "To'xtatildi — qayta bossangiz davom etadi" : fail ? `${fail} ta sura yuklanmadi — qayta bosing (davom etadi)` : null);
+  };
   const audio = async () => {
     setBusy('Ovoz yuklanmoqda…');
     try { const c = await loadChapter(sura); await saveAudio(sura, c.url); setAud(true); setBusy(null); }
@@ -118,12 +128,18 @@ function Downloads({ sura }: { sura: number }) {
   };
   return (
     <View style={{ gap: 6, borderTopWidth: 1, borderColor: C.cardBorder, paddingTop: 10 }}>
-      <Text style={L.dim}>Telefonda: matn va tarjima {txt}/114 sura · ovoz {audioCount()} sura{aud ? ' (shu sura ✓)' : ''}</Text>
+      <Text style={L.dim}>Telefonda: matn va tarjima {txt}/114 sura · ovoz {audioCount()}/114 sura{aud ? ' (shu sura ✓)' : ''} · {savedMB()} MB</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {txt < 114 && <Pressable disabled={!!busy} onPress={all} style={[L.seg, { opacity: busy ? 0.5 : 1 }]}><Text style={L.segT}>Butun Qur'on matni (~10 MB)</Text></Pressable>}
         {!aud && <Pressable disabled={!!busy} onPress={audio} style={[L.seg, { opacity: busy ? 0.5 : 1 }]}><Text style={L.segT}>Shu sura ovozi</Text></Pressable>}
       </View>
+      {audioCount() < 114 && (
+        <Pressable onPress={() => (busy?.startsWith('Ovoz:') ? (stop.current = true) : !busy && allAudio())} style={[L.seg, { borderColor: C.gold }]}>
+          <Text style={[L.segT, { color: C.gold }]}>{busy?.startsWith('Ovoz:') ? "To'xtatish" : "Butun Qur'on ovozi (~1 GB, Wi-Fi'da)"}</Text>
+        </Pressable>
+      )}
       {busy ? <Text style={[L.dim, { color: C.gold }]}>{busy}</Text> : null}
+      {busy?.startsWith('Ovoz:') ? <Text style={L.dim}>Yuklanayotganda ilovani ochiq qoldiring — ekran o'chmaydi.</Text> : null}
       <Text style={L.dim}>Keyingi 30 oyat o'zi oldindan yuklanadi. Saqlangan narsa internetsiz, darhol ochiladi.</Text>
     </View>
   );

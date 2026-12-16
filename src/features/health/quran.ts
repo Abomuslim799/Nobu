@@ -180,6 +180,24 @@ export async function downloadAll(onStep: (done: number) => void, stop: () => bo
   }
   return fail;
 }
+/** Butun Qur'on ovozi (114 sura, Mishari). Saqlanganlar o'tkazib yuboriladi — to'xtab qolsa, qayta bosish davom ettiradi. */
+export async function downloadAllAudio(onStep: (done: number, sura: number) => void, stop: () => boolean) {
+  let fail = 0;
+  for (let s = 1; s <= 114; s++) {
+    if (stop()) break;
+    onStep(s - 1, s);
+    if (audioSaved(s)) continue;
+    try { const c = await loadChapter(s); if (c.url) await saveAudio(s, c.url); } catch { fail++; }
+  }
+  onStep(114, 114);
+  return fail;
+}
+/** Telefondagi Qur'on fayllari hajmi (MB). */
+export function savedMB() {
+  let b = 0;
+  try { for (const f of dir().list()) if (f instanceof File) b += f.size ?? 0; } catch { /* */ }
+  return Math.round(b / 1048576);
+}
 export function savedCount() { let n = 0; for (let s = 1; s <= 114; s++) if (isSaved(s)) n++; return n; }
 export function audioCount() { let n = 0; for (let s = 1; s <= 114; s++) if (audioSaved(s)) n++; return n; }
 
