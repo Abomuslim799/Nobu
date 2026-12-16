@@ -29,6 +29,9 @@ export async function readJSON<T>(key: string, fallback: T): Promise<T> {
   }
 }
 
+/** setState uchun: ma'lumot o'zgarmagan bo'lsa eski obyektni qaytaradi — keraksiz qayta chizish bo'lmaydi. */
+export const keepIfSame = <T,>(next: T) => (prev: T | null): T => (prev !== null && JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
+
 export async function readList<T>(key: string): Promise<T[]> {
   try {
     const raw = await AsyncStorage.getItem(key);

@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { keepIfSame } from '@/core/storage';
 
 import { KEYS, readJSON, writeJSON } from '@/core/storage';
 import type { Mistake, SessionResult } from '@/features/english/drill/logic';
@@ -40,7 +41,7 @@ export async function toggleCheck(day: string, id: string) {
 /** Ekranlar uchun: ma'lumot + yangilash (ekran fokusga qaytganda reload chaqiriladi). */
 export function useDrill() {
   const [data, setData] = useState<DrillData | null>(null);
-  const reload = useCallback(() => { loadDrill().then(setData); }, []);
+  const reload = useCallback(() => { loadDrill().then((x) => setData(keepIfSame(x))); }, []);
   useEffect(reload, [reload]);
   return { data, reload };
 }

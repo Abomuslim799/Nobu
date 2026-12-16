@@ -3,7 +3,7 @@
  */
 
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ARCHIVE } from '@/features/archive';
 import { GAMES } from '@/features/brain/catalog';
@@ -25,6 +25,9 @@ import { APP_NAME, VERSION } from '@/core/config';
 import { QuoteCard } from '@/features/library/quote-card';
 import { Button, Card, Screen, T } from '@/core/ui/kit';
 import { todaySummary } from '@/features/todo/store';
+import { keepIfSame } from '@/core/storage';
+
+const Dial = memo(Astrolabe);
 
 const WEEKDAYS = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];   // Date.getDay(): 0 = yakshanba
 
@@ -40,7 +43,15 @@ export default function Today() {
   // Miya jurnali — ekranga qaytganda yangilanadi
   const [log, setLog] = useState<BrainEntry[]>([]);
   const [todo, setTodo] = useState<Awaited<ReturnType<typeof todaySummary>> | null>(null);
-  useFocusEffect(useCallback(() => { if (!(ARCHIVE.brainGames && ARCHIVE.chess)) getBrainLog().then(setLog); todaySummary().then(setTodo); reloadVocab(); reloadDrill(); }, [reloadVocab, reloadDrill]));
+  // Sahifa avval chiziladi, ma'lumot keyin yangilanadi (o'zgarmagan bo'lsa — qayta chizilmaydi)
+  useFocusEffect(useCallback(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const raf = requestAnimationFrame(() => { t = setTimeout(() => {
+      if (!(ARCHIVE.brainGames && ARCHIVE.chess)) getBrainLog().then((x) => setLog(keepIfSame(x)));
+      todaySummary().then((x) => setTodo(keepIfSame(x))); reloadVocab(); reloadDrill();
+    }, 0); });
+    return () => { cancelAnimationFrame(raf); if (t) clearTimeout(t); };
+  }, [reloadVocab, reloadDrill]));
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const todayLog = log.filter((e) => e.at >= start.getTime());
 
@@ -51,7 +62,7 @@ export default function Today() {
   const weakGame = weakGames[new Date().getDate() % Math.max(1, weakGames.length)] ?? GAMES[1];
   const weakTitle = BRAIN_SKILLS.find((x) => x.id === weak.skill)?.title ?? '';
 
-  const vs = vocab ? vocabSummary(vocab, vocabItems, 'word') : null;
+  const vs = useMemo(() => (vocab ? vocabSummary(vocab, vocabItems, 'word') : null), [vocab, vocabItems]);
   const drillToday = drill?.results.filter((r) => r.day === dayKey()).length ?? 0;
 
   const goals = [
@@ -100,7 +111,7 @@ export default function Today() {
       </View>
       <Pressable onPress={() => router.push('/xp')}>
         <Card style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 12, gap: 6 }}>
-          <Astrolabe fr={rating.fr} title={rating.rank.title} rankId={rating.rank.id} size={220} />
+          <Dial fr={rating.fr} title={rating.rank.title} rankId={rating.rank.id} size={220} />
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
             <View style={[s.chip, { backgroundColor: rating.week >= 0 ? C.greenSoft : C.redSoft }]}>
               <T bold size={12} color={rating.week >= 0 ? C.green : C.red}>{rating.week >= 0 ? '+' : ''}{rating.week} bu hafta</T></View>

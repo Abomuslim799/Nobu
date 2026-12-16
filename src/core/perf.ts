@@ -4,6 +4,8 @@
  *   • Qotishlar: JS 250 ms dan ko'p band bo'lgan paytlar va o'sha paytdagi sahifa.
  * Faqat xotirada (ilova yopilsa tozalanadi). Sozlamalar → "Tezlik".
  */
+import { AppState } from 'react-native';
+
 let lastTouch = 0;
 let route = '/';
 export interface NavRec { route: string; ms: number; at: number }
@@ -29,8 +31,11 @@ export function routeChanged(path: string) {
 
 // JS qotishlari: har 100 ms da kechikishni o'lchaymiz
 let expect = Date.now() + 100;
+let active = true;   // fonda (boshqa ilovada) vaqt o'tsa — bu qotish emas
+AppState.addEventListener('change', (st) => { active = st === 'active'; expect = Date.now() + 100; });
 setInterval(() => {
   const now = Date.now();
+  if (!active) { expect = now + 100; return; }
   const late = now - expect;
   if (late > 250) {
     stalls.unshift({ route, ms: late, at: now });

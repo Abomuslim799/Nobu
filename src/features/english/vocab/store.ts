@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { dayKey } from '@/core/date';
-import { KEYS, readJSON, writeJSON } from '@/core/storage';
+import { KEYS, keepIfSame, readJSON, writeJSON } from '@/core/storage';
 import { useProgress } from '@/store';
 import { bookItems, ITEMS, myItems, type Item } from '@/features/english/vocab/base';
 import type { Word } from '@/features/english/data/words';
@@ -36,7 +36,7 @@ export function useVocab() {
   const { data: progress, ready, countCards } = useProgress();
   const [v, setV] = useState<VocabData | null>(null);
 
-  const reload = useCallback(() => { loadVocab().then(setV); }, []);
+  const reload = useCallback(() => { loadVocab().then((x) => setV(keepIfSame(x))); }, []);
   useEffect(reload, [reload]);
 
   // Eski Leitner qutilarini bir marta ko'chirish; start — birinchi ochilgan kun.
