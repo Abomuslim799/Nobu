@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Ketma-ket push bo'lsa — eskisi bekor qilinadi, faqat oxirgisi nashr qilinadi
+concurrency:
+  group: publish
+  cancel-in-progress: true
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -35,8 +39,25 @@ jobs:
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message || 'manual' }}
 
+      # node_modules va Metro keshi — o'zgarmagan qism qayta o'rnatilmaydi/qayta yig'ilmaydi
+      - name: node_modules keshi
+        id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-${{ hashFiles('package-lock.json') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Metro va eas-cli keshi
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/metro-cache
+            ~/.npm/_npx
+          key: metro-${{ github.run_id }}
+          restore-keys: metro-
+
       # Ovozlar: London erkak (en-GB Ryan) va o'zbekcha (uz-UZ Sardor). Xato bo'lsa — telefon ovozi.
-      - run: npm ci
       - name: Dars matnlari (ovoz uchun)
         run: npx -y esbuild@0.25.0 scripts/dump_say.ts --bundle --platform=node --outfile=/tmp/ds.js && node /tmp/ds.js > /tmp/say.json
       - name: Ovozlar keshi (yasalganlar qayta yasalmaydi)
@@ -50,13 +71,16 @@ jobs:
           pip install -q edge-tts
           SAY_JSON=/tmp/say.json python scripts/make_audio.py || echo "ovozlar yasalmadi — telefon ovozi ishlatiladi"
 
-      - run: npx tsc --noEmit
-      - run: npx eslint src scripts tests
-      - name: Testlar (fizika, darslar, savollar, FR, xotira)
-        run: npm test
+      - name: Tekshiruv (tsc, eslint, testlar — parallel)
+        run: |
+          npx tsc --noEmit & a=$!
+          npx eslint src scripts tests & b=$!
+          npm test & c=$!
+          wait $a && wait $b && wait $c
       - name: Nashr
+        # Faqat iOS (telefon iPhone) — Android va web yig'ilmaydi, 2–3 baravar tez.
         # Commit matni env orqali: ichidagi " ' $ belgilar buyruqni buzmaydi
-        run: npx eas-cli@latest update --branch main --message "v${EXPO_PUBLIC_VERSION} — ${MSG}" --non-interactive
+        run: npx -y eas-cli@28 update --branch main --platform ios --message "v${EXPO_PUBLIC_VERSION} — ${MSG}" --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MSG: ${{ github.event.head_commit.message || 'manual' }}
