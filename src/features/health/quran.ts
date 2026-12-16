@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as LFS from 'expo-file-system/legacy';
 
+import { getConfig } from '@/core/server';
 import { KEYS, readJSON, writeJSON } from '@/core/storage';
 import { VERSES, nextKey } from '@/features/health/model';
 
@@ -134,9 +135,23 @@ export const audioFile = (s: number) => new File(dir(), `${s}.mp3`);
 /** Sura ovozini telefonga yozadi. 1-yo'l: oddiy (FOREGROUND) yuklash, baytlar bilan — iOS fon rejimi
  *  yuklashni kechiktirib yuborardi. 90 soniya hech narsa kelmasa yoki xato bo'lsa — 2-yo'l: fetch bilan to'liq olib yozish. */
 const saving = new Map<number, Promise<void>>();
-async function viaResumable(url: string, part: string, onBytes?: (d: number, t: number) => void) {
+/** quranicaudio.com telefondan topilmasa (DNS) — true: ovoz o'z serveringiz orqali olinadi. */
+export let directBad = false;
+/** Server orqali (o'sha fayl): /api/quran-audio/{s}, token bilan. Server ulanmagan bo'lsa — null. */
+export async function proxySource(s: number): Promise<{ uri: string; headers: Record<string, string> } | null> {
+  const c = await getConfig();
+  if (!c) return null;
+  return { uri: `${c.url.replace(/\/+$/, '')}/api/quran-audio/${s}`, headers: { Authorization: `Bearer ${c.token.trim()}` } };
+}
+/** Tinglash uchun manba: telefondagi fayl → (DNS muammosi bo'lsa) server → to'g'ridan. */
+export async function audioSource(s: number, url: string): Promise<{ uri: string; headers?: Record<string, string> }> {
+  if (audioSaved(s)) return { uri: audioFile(s).uri };
+  if (directBad) { const p = await proxySource(s); if (p) return p; }
+  return { uri: url };
+}
+async function viaResumable(url: string, part: string, onBytes?: (d: number, t: number) => void, headers?: Record<string, string>) {
   let last = Date.now();
-  const dl = LFS.createDownloadResumable(url, part, { sessionType: LFS.FileSystemSessionType.FOREGROUND },
+  const dl = LFS.createDownloadResumable(url, part, { sessionType: LFS.FileSystemSessionType.FOREGROUND, headers },
     (p) => { last = Date.now(); onBytes?.(p.totalBytesWritten, p.totalBytesExpectedToWrite); });
   const run = dl.downloadAsync();
   let t: ReturnType<typeof setInterval> | undefined;
@@ -163,9 +178,19 @@ export function saveAudio(s: number, url: string, onBytes?: (done: number, total
     const part = `${base}${s}.part.mp3`, fin = `${base}${s}.mp3`;
     const errs: string[] = [];
     let ok = false;
-    for (const how of [viaResumable, viaFetch]) {
-      try { await LFS.deleteAsync(part, { idempotent: true }); await how(url, part, onBytes); ok = true; break; }
-      catch (e) { errs.push((e as Error)?.message ?? String(e)); }
+    const proxy = await proxySource(s);
+    const ways: [string, () => Promise<void>][] = [
+      ...(directBad ? [] : [['to\'g\'ridan', () => viaResumable(url, part, onBytes)] as [string, () => Promise<void>]]),
+      ...(proxy ? [['server', () => viaResumable(proxy.uri, part, onBytes, proxy.headers)] as [string, () => Promise<void>]] : []),
+      ['fetch', () => viaFetch(url, part, onBytes)],
+    ];
+    for (const [name, how] of ways) {
+      try { await LFS.deleteAsync(part, { idempotent: true }); await how(); ok = true; break; }
+      catch (e) {
+        const m = (e as Error)?.message ?? String(e);
+        if (name !== 'server' && /hostname could not be found|-1003|not connect/i.test(m)) directBad = true;   // DNS — keyingilari darhol serverdan
+        errs.push(`${name}: ${m.split('UserInfo')[0].trim()}`);
+      }
     }
     if (!ok) { await LFS.deleteAsync(part, { idempotent: true }).catch(() => {}); throw new Error(`${s}-sura ovozi: ${errs.join(' · ')}`); }
     const info = await LFS.getInfoAsync(part);
@@ -189,7 +214,7 @@ async function timing(key: string): Promise<{ url: string; t: Timing } | null> {
   const c = await loadChapter(s);
   const t = c.ts[key];
   if (!t || !c.url) return null;
-  return { url: audioSaved(s) ? audioFile(s).uri : c.url, t };
+  return { url: c.url, t };
 }
 
 /** Keyingi n oyat suralari (matn + tarjima + vaqtlar), xohlasa — ovozi ham. */
@@ -242,7 +267,7 @@ export function useRecite(key: string | null, repeat: number) {
     try { tm = await timing(key); } catch (e) { lastError = `Audio: ${(e as Error).message}`; setState('error'); return; }
     if (!tm) { setState('error'); return; }
     const { url, t } = tm;
-    pl.replace({ uri: url });
+    pl.replace(await audioSource(+key.split(':')[0], url));
     // birinchi eshitishda sura ovozi fonda telefonga yoziladi — keyingi safar darhol va internetsiz
     const s = +key.split(':')[0];
     if (!audioSaved(s) && url.startsWith('http')) saveAudio(s, url).catch(() => {});

@@ -5,7 +5,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { useEffect, useState } from 'react';
 
-import { audioFile, audioSaved, loadChapter, saveAudio, surahNames } from '@/features/health/quran';
+import { audioSaved, audioSource, loadChapter, saveAudio, surahNames } from '@/features/health/quran';
 
 export interface SuraState {
   sura: number; playing: boolean; loading: boolean; pos: number; dur: number; verse: number;
@@ -51,7 +51,7 @@ export async function start(sura: number, fromSec = 0) {
     if (!c.url) throw new Error('audio manzili topilmadi');
     times = Object.entries(c.ts).map(([k, t]) => ({ a: +k.split(':')[1], from: t.from, to: t.to })).sort((x, y) => x.from - y.from);
     const local = audioSaved(sura);
-    p.replace({ uri: local ? audioFile(sura).uri : c.url });
+    p.replace(await audioSource(sura, c.url));
     if (!local) saveAudio(sura, c.url).catch(() => {});             // keyingi safar internetsiz
     if (fromSec) await p.seekTo(fromSec);
     p.volume = 1;
