@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KEYS, readJSON, writeJSON } from '@/core/storage';
 
 const QC = 'https://api.quran.com/api/v4';
+const QDC = 'https://api.qurancdn.com/api/qdc';          // zaxira (quran.com saytining o'z manbasi)
 const ENC = 'https://quranenc.com/api/v1';
 const WBW = 'https://audio.qurancdn.com/';
 const RECITER = 7;                      // Mishari Rashid al-Afasy
@@ -26,7 +27,19 @@ interface Cache {
 let cache: Cache | null = null;
 const load = async () => (cache ??= await readJSON<Cache>(KEYS.quran, { verses: {}, chapters: {} }));
 const save = () => cache && writeJSON(KEYS.quran, cache);
-const get = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return r.json(); };
+const get = async (url: string) => {
+  let r: Response;
+  try { r = await fetch(url, { headers: { Accept: 'application/json' } }); } catch (e) { throw new Error(`${url.split('/')[2]}: ${(e as Error).message}`); }
+  if (!r.ok) throw new Error(`${url.split('/')[2]}: HTTP ${r.status}`);
+  return r.json();
+};
+/** Birinchisi bo'lmasa — keyingisi. Xato matnida hamma urinishlar. */
+async function first<T>(...fs: (() => Promise<T>)[]): Promise<T> {
+  const errs: string[] = [];
+  for (const f of fs) { try { return await f(); } catch (e) { errs.push(String((e as Error).message ?? e)); } }
+  throw new Error(errs.join(' · '));
+}
+export let lastError = '';
 
 /** Tarjima versiyasi (haftada bir tekshiriladi). Yangisi chiqsa — tarjimalar keshi tozalanadi. */
 export async function trVersion(): Promise<string> {
@@ -59,16 +72,17 @@ export async function getVerse(key: string): Promise<Verse> {
   const hit = c.verses[key];
   if (hit && hit.v === v) return hit;
   const [s, a] = key.split(':');
-  const [w, t] = await Promise.all([
-    get(`${QC}/verses/by_key/${key}?words=true&word_fields=text_uthmani`),
-    get(`${ENC}/translation/aya/${TR_KEY}/${s}/${a}`),
-  ]);
-  const verse: Verse = {
-    key, v,
-    words: w.verse.words.filter((x: { char_type_name: string }) => x.char_type_name === 'word')
-      .map((x: { position: number; text_uthmani: string; audio_url: string | null }) => ({ p: x.position, t: x.text_uthmani, a: x.audio_url ?? undefined })),
-    tr: t.result.translation,
-  };
+  const q = `/verses/by_key/${key}?words=true&word_fields=text_uthmani`;
+  const [w, t] = await Promise.allSettled([first(() => get(QC + q), () => get(QDC + q)), get(`${ENC}/translation/aya/${TR_KEY}/${s}/${a}`)]);
+  if (t.status === 'rejected') { lastError = `Tarjima: ${(t.reason as Error).message}`; throw t.reason; }
+  type W = { position: number; text_uthmani: string; audio_url: string | null; char_type_name: string };
+  const pad = (n: number | string) => String(n).padStart(3, '0');
+  const words: Word[] = w.status === 'fulfilled'
+    ? (w.value.verse.words as W[]).filter((x) => x.char_type_name === 'word').map((x) => ({ p: x.position, t: x.text_uthmani, a: x.audio_url ?? undefined }))
+    // zaxira: QuranEnc'dagi arabcha matn so'zlarga bo'linadi (so'z ovozi manzili — standart nom)
+    : String(t.value.result.arabic_text).trim().split(/\s+/).map((x, i) => ({ p: i + 1, t: x, a: `wbw/${pad(s)}_${pad(a)}_${pad(i + 1)}.mp3` }));
+  if (w.status === 'rejected') lastError = `So'zlar: ${(w.reason as Error).message}`;
+  const verse: Verse = { key, v, words, tr: t.value.result.translation };
   c.verses[key] = verse; save();
   return verse;
 }
@@ -77,10 +91,13 @@ async function timing(key: string): Promise<{ url: string; t: Timing } | null> {
   const c = await load();
   const s = key.split(':')[0];
   if (!c.chapters[s]) {
-    const j = await get(`${QC}/chapter_recitations/${RECITER}/${s}?segments=true`);
+    const f = await first(
+      async () => { const j = await get(`${QC}/chapter_recitations/${RECITER}/${s}?segments=true`); return { url: j.audio_file.audio_url as string, list: j.audio_file.timestamps }; },
+      async () => { const j = await get(`${QDC}/audio/reciters/${RECITER}/audio_files?chapter=${s}&segments=true`); return { url: j.audio_files[0].audio_url as string, list: j.audio_files[0].verse_timings }; },
+    );
     const ts: Record<string, Timing> = {};
-    for (const x of j.audio_file.timestamps) ts[x.verse_key] = { from: x.timestamp_from, to: x.timestamp_to, seg: x.segments };
-    c.chapters[s] = { url: j.audio_file.audio_url, ts }; save();
+    for (const x of f.list as { verse_key: string; timestamp_from: number; timestamp_to: number; segments: [number, number, number][] }[]) ts[x.verse_key] = { from: x.timestamp_from, to: x.timestamp_to, seg: x.segments ?? [] };
+    c.chapters[s] = { url: f.url, ts }; save();
   }
   const ch = c.chapters[s];
   return ch.ts[key] ? { url: ch.url, t: ch.ts[key] } : null;
@@ -111,7 +128,7 @@ export function useRecite(key: string | null, repeat: number) {
     stop();
     setState('loading');
     let tm: Awaited<ReturnType<typeof timing>>;
-    try { tm = await timing(key); } catch { setState('error'); return; }
+    try { tm = await timing(key); } catch (e) { lastError = `Audio: ${(e as Error).message}`; setState('error'); return; }
     if (!tm) { setState('error'); return; }
     const { url, t } = tm;
     pl.replace({ uri: url });

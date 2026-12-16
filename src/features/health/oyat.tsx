@@ -7,7 +7,7 @@ import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 're
 
 import { C } from '@/core/theme';
 import { cyr2lat, nextKey, parseKey } from '@/features/health/model';
-import { getVerse, surahNames, useRecite, type Verse } from '@/features/health/quran';
+import { getVerse, lastError, surahNames, useRecite, type Verse } from '@/features/health/quran';
 import { psyDay, psyche } from '@/features/health/store';
 import { Box, L, Seg } from '@/features/life/parts';
 
@@ -15,7 +15,8 @@ export function OyatCard({ day }: { day: string }) {
   const p = psyche.useStore();
   const key = p?.pos ?? '1:1';
   const [v, setV] = useState<Verse | null>(null);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [tryN, setTryN] = useState(0);
   const [names, setNames] = useState<string[]>([]);
   const [goto, setGoto] = useState('');
   const r = useRecite(v ? key : null, p?.repeat ?? 3);
@@ -23,11 +24,11 @@ export function OyatCard({ day }: { day: string }) {
   useEffect(() => { surahNames().then(setNames); }, []);
   useEffect(() => {
     let live = true;
-    setV(null); setErr(false);
-    getVerse(key).then((x) => live && setV(x)).catch(() => live && setErr(true));
+    setV(null); setErr(null);
+    getVerse(key).then((x) => live && setV(x)).catch((e) => live && setErr(lastError || String(e?.message ?? e)));
     nextKey(key) && getVerse(nextKey(key)).catch(() => {});      // ertangisini oldindan
     return () => { live = false; };
-  }, [key]);
+  }, [key, tryN]);
   if (!p) return null;
   const [s, a] = key.split(':');
   const learned = p.learned.includes(key);
@@ -36,7 +37,13 @@ export function OyatCard({ day }: { day: string }) {
 
   return (
     <Box title="Oyat" right={`${names[+s - 1] ?? `${s}-sura`} · ${a}-oyat${learned ? ' · yodlangan' : ''}`}>
-      {err && <Text style={L.dim}>Internet kerak (birinchi marta yuklanadi, keyin telefonda saqlanadi). <Text style={{ color: C.gold }} onPress={() => go(key)}>Qayta urinish</Text></Text>}
+      {err && (
+        <View style={{ gap: 6 }}>
+          <Text style={L.dim}>Yuklab bo'lmadi (birinchi marta internet kerak, keyin telefonda saqlanadi).</Text>
+          <Text style={[L.dim, { color: C.red }]} selectable>{err}</Text>
+          <Pressable onPress={() => setTryN((n) => n + 1)} style={[L.chip, { justifyContent: 'center', borderColor: C.gold }]}><Text style={{ color: C.gold, fontWeight: '700' }}>Qayta urinish</Text></Pressable>
+        </View>
+      )}
       {!v && !err && <ActivityIndicator color={C.gold} />}
       {v && (
         <>
@@ -56,6 +63,7 @@ export function OyatCard({ day }: { day: string }) {
             </Pressable>
             <Pressable onPress={() => r.setRate(r.rate === 1 ? 0.75 : 1)} style={[L.chip, { justifyContent: 'center', width: 64 }]} accessibilityLabel="Tezlik"><Text style={L.txt}>{r.rate}×</Text></Pressable>
           </View>
+          {r.state === 'error' ? <Text style={[L.dim, { color: C.red }]} selectable>{lastError}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={L.dim}>Takror:</Text>
             {[1, 3, 5, 10].map((n) => (
