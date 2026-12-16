@@ -8,6 +8,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import { useEffect, useRef, useState } from 'react';
 
 import { Directory, File, Paths } from 'expo-file-system';
+import * as LFS from 'expo-file-system/legacy';
 
 import { KEYS, readJSON, writeJSON } from '@/core/storage';
 import { VERSES, nextKey } from '@/features/health/model';
@@ -130,21 +131,33 @@ export function loadChapter(s: number): Promise<Chapter> {
 }
 export const isSaved = (s: number) => { try { return mem.has(s) || new File(dir(), `${s}.json`).exists; } catch { return false; } };
 export const audioFile = (s: number) => new File(dir(), `${s}.mp3`);
-/** Sura ovozini telefonga yozadi (iOS avval vaqtinchalik joyga yuklab, tugagach ko'chiradi — buzuq fayl qolmaydi).
- *  onBytes — yuklanayotgan baytlar (jarayonni ko'rsatish uchun). */
+/** Sura ovozini telefonga yozadi: Expo Go'da sinalgan yuklash (legacy createDownloadResumable), baytlar bilan.
+ *  60 soniya hech narsa kelmasa — to'xtatib, xato beradi. Avval .part ga yoziladi, tugagach asl nomga. */
 const saving = new Map<number, Promise<void>>();
 export function saveAudio(s: number, url: string, onBytes?: (done: number, total: number) => void): Promise<void> {
   if (saving.has(s)) return saving.get(s)!;
   const job = (async () => {
-    const f = audioFile(s);
-    try {
-      const mk = (File as unknown as { createDownloadTask?: (u: string, d: File, o: object) => { downloadAsync: () => Promise<unknown> } }).createDownloadTask;
-      if (mk && onBytes) await mk(url, f, { idempotent: true, onProgress: (p: { bytesWritten: number; totalBytes: number }) => onBytes(p.bytesWritten, p.totalBytes) }).downloadAsync();
-      else await File.downloadFileAsync(url, f, { idempotent: true });
-    } catch (e) {
+    dir();                                                                 // papka bor bo'lsin
+    const base = `${LFS.documentDirectory}quran/`;
+    const part = `${base}${s}.part.mp3`, fin = `${base}${s}.mp3`;
+    let last = Date.now();
+    const dl = LFS.createDownloadResumable(url, part, {}, (p) => { last = Date.now(); onBytes?.(p.totalBytesWritten, p.totalBytesExpectedToWrite); });
+    const run = dl.downloadAsync();
+    let t: ReturnType<typeof setInterval> | undefined;
+    const watch = new Promise<never>((_, no) => {
+      t = setInterval(() => { if (Date.now() - last > 60000) { dl.pauseAsync().catch(() => {}); no(new Error("60 soniya javob yo'q (internet?)")); } }, 5000);
+    });
+    let r: Awaited<typeof run>;
+    try { r = await Promise.race([run, watch]); clearInterval(t); } catch (e) {
+      clearInterval(t);
+      await LFS.deleteAsync(part, { idempotent: true }).catch(() => {});
       throw new Error(`${s}-sura ovozi: ${(e as Error)?.message ?? String(e)}`);
     }
-    if (!f.exists || (f.size ?? 0) < 20000) { try { if (f.exists) f.delete(); } catch { /* */ } throw new Error(`${s}-sura ovozi: fayl bo'sh keldi`); }
+    if (!r || r.status < 200 || r.status >= 300) { await LFS.deleteAsync(part, { idempotent: true }).catch(() => {}); throw new Error(`${s}-sura ovozi: HTTP ${r?.status}`); }
+    const info = await LFS.getInfoAsync(part);
+    if (!info.exists || (info.size ?? 0) < 20000) { await LFS.deleteAsync(part, { idempotent: true }).catch(() => {}); throw new Error(`${s}-sura ovozi: fayl bo'sh keldi`); }
+    await LFS.deleteAsync(fin, { idempotent: true }).catch(() => {});
+    await LFS.moveAsync({ from: part, to: fin });
   })().finally(() => saving.delete(s));
   saving.set(s, job);
   return job;
