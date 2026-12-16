@@ -4,15 +4,15 @@
  */
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { dayKey } from '@/core/date';
 import { C } from '@/core/theme';
 import { Screen } from '@/core/ui/kit';
-import { PRAYERS, QAZO } from '@/features/health/model';
+import { PRAYERS, QAZO, RAKAT, yearsToDays } from '@/features/health/model';
 import { TodayItems } from '@/features/health/items';
 import { OyatCard } from '@/features/health/oyat';
-import { psyDay, psyche } from '@/features/health/store';
+import { markPrayer, psyDay, psyche } from '@/features/health/store';
 import { addDays, fmtMin, weekOf } from '@/features/life/model';
 import { Box, L, Top } from '@/features/life/parts';
 
@@ -28,7 +28,6 @@ export default function Ruhiy() {
   const minWeek = week.reduce((a, x) => a + (p.days[x]?.min ?? 0), 0);
   const type = zt ?? p.zikrTypes[0];
   const count = d.zikr?.[type] ?? 0;
-  const qTotal = Object.values(p.qazo).reduce((a, c) => a + c, 0);
 
   return (
     <Screen>
@@ -39,7 +38,7 @@ export default function Ruhiy() {
           {PRAYERS.map((x) => {
             const on = !!d.prayers?.[x.id];
             return (
-              <Pressable key={x.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); psyDay(today, (y) => ({ ...y, prayers: { ...y.prayers, [x.id]: !on } })); }}
+              <Pressable key={x.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); markPrayer(today, x.id, !on); }}
                 style={{ alignItems: 'center', gap: 6, minWidth: 56 }} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={x.title}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.6, borderColor: on ? C.gold : C.subtle2, backgroundColor: on ? C.gold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {on ? <Text style={{ color: C.bg, fontWeight: '700' }}>✓</Text> : null}
@@ -78,21 +77,7 @@ export default function Ruhiy() {
         </View>
       </Box>
 
-      <Box title="Qazo" right={`jami ${qTotal}`}>
-        {QAZO.map((x) => (
-          <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
-            <Text style={[L.txt, { flex: 1 }]}>{x.title}</Text>
-            <Pressable onPress={() => p.qazo[x.id] > 0 && psyche.set((y) => ({ ...y, qazo: { ...y.qazo, [x.id]: y.qazo[x.id] - 1 } }))} style={[L.chip, { width: 52, justifyContent: 'center' }]} accessibilityLabel={`${x.title} qazosi o'qildi`}>
-              <Text style={L.txt}>−1</Text>
-            </Pressable>
-            <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', width: 48, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{p.qazo[x.id]}</Text>
-            <Pressable onPress={() => psyche.set((y) => ({ ...y, qazo: { ...y.qazo, [x.id]: y.qazo[x.id] + 1 } }))} style={[L.chip, { width: 52, justifyContent: 'center' }]} accessibilityLabel={`${x.title} qazosi qo'shish`}>
-              <Text style={L.txt}>+1</Text>
-            </Pressable>
-          </View>
-        ))}
-        <Text style={L.dim}>−1 — qazo o'qildi · +1 — qazo qoldi</Text>
-      </Box>
+      <QazoBox />
 
       <Box title="Qur'on va ilm vaqti" right={`hafta: ${fmtMin(minWeek)}`}>
         <TimerRow day={today} />
@@ -128,5 +113,53 @@ function TimerRow({ day }: { day: string }) {
       </View>
       <Text style={L.dim}>Bugun: {fmtMin(today)} — faqat shu yerda hisoblanadi</Text>
     </View>
+  );
+}
+
+function QazoBox() {
+  const p = psyche.useStore();
+  const [years, setYears] = useState('8');
+  const [fill, setFill] = useState(false);
+  if (!p) return null;
+  const total = QAZO.reduce((a, x) => a + p.qazo[x.id], 0);
+  const rak = QAZO.reduce((a, x) => a + p.qazo[x.id] * RAKAT[x.id], 0);
+  const n = yearsToDays(parseFloat(years.replace(',', '.')) || 0);
+  const step = (id: (typeof QAZO)[number]['id'], by: number) => psyche.set((y) => ({ ...y, qazo: { ...y.qazo, [id]: Math.max(0, y.qazo[id] + by) } }));
+  return (
+    <Box title="Qazo" right={`${total.toLocaleString()} ta · ${rak.toLocaleString()} rakat`}>
+      {QAZO.map((x) => (
+        <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={L.txt}>{x.title} <Text style={L.dim}>· {RAKAT[x.id]} rakat</Text></Text>
+            <Text style={L.dim}>{(p.qazo[x.id] * RAKAT[x.id]).toLocaleString()} rakat{p.cover && (x.id === 'shom' || x.id === 'vitr') ? ' · sunnat yopmaydi' : ''}</Text>
+          </View>
+          <Pressable onPress={() => step(x.id, -1)} style={[L.chip, { width: 48, justifyContent: 'center' }]} accessibilityLabel={`${x.title} qazosi o'qildi`}><Text style={L.txt}>−1</Text></Pressable>
+          <Text style={{ color: C.text, fontSize: 17, fontWeight: '700', width: 58, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{p.qazo[x.id]}</Text>
+          <Pressable onPress={() => step(x.id, 1)} style={[L.chip, { width: 48, justifyContent: 'center' }]} accessibilityLabel={`${x.title} qazosi qo'shish`}><Text style={L.txt}>+1</Text></Pressable>
+        </View>
+      ))}
+      <Pressable onPress={() => psyche.set((y) => ({ ...y, cover: !y.cover }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }} accessibilityRole="switch" accessibilityState={{ checked: p.cover }}>
+        <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.6, borderColor: p.cover ? C.gold : C.subtle2, backgroundColor: p.cover ? C.gold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {p.cover ? <Text style={{ color: C.bg, fontWeight: '700' }}>✓</Text> : null}
+        </View>
+        <Text style={[L.txt, { flex: 1 }]}>Sunnat o'rniga qazo — namozni belgilasam, o'sha namoz qazosi −1 (Bomdod, Peshin, Asr, Xufton)</Text>
+      </Pressable>
+      {p.cover && <Text style={L.dim}>Shu sur'atda Bomdod, Peshin, Asr va Xufton qazosi ~{(Math.max(p.qazo.bomdod, p.qazo.peshin, p.qazo.asr, p.qazo.xufton) / 365).toFixed(1)} yilda tugaydi. Shom va Vitr — alohida o'qilganda −1.</Text>}
+      {fill ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={[L.txt, { flex: 1 }]}>Eng yomon holat, yil:</Text>
+            <TextInput value={years} onChangeText={setYears} keyboardType="decimal-pad" style={[L.input, { width: 80, textAlign: 'center' }]} />
+          </View>
+          <Text style={L.dim}>{n.toLocaleString()} kun → har namozdan {n.toLocaleString()} ta. Hozirgi sonlar almashtiriladi.</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable onPress={() => setFill(false)} style={L.seg}><Text style={L.segT}>Bekor</Text></Pressable>
+            <Pressable onPress={() => { if (n > 0) psyche.set((y) => ({ ...y, qazo: { bomdod: n, peshin: n, asr: n, shom: n, xufton: n, vitr: n } })); setFill(false); }} style={[L.seg, { borderColor: C.gold }]}><Text style={[L.segT, { color: C.gold }]}>To'ldirish</Text></Pressable>
+          </View>
+        </View>
+      ) : (
+        <Text style={{ color: C.gold, paddingVertical: 6 }} onPress={() => setFill(true)}>Yillar bo'yicha hisoblash (eng yomon holat) ›</Text>
+      )}
+    </Box>
   );
 }

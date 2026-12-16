@@ -31,6 +31,12 @@ export const PRAYERS = [
 export type PrayerId = (typeof PRAYERS)[number]['id'];
 export const QAZO = [...PRAYERS, { id: 'vitr', title: 'Vitr' }] as const;
 export type QazoId = (typeof QAZO)[number]['id'];
+/** Farz (Vitr — vojib) rakatlari. */
+export const RAKAT: Record<QazoId, number> = { bomdod: 2, peshin: 4, asr: 4, shom: 3, xufton: 4, vitr: 3 };
+/** Farzdan oldingi sunnat rakati farz rakatiga teng bo'lgan namozlar: sunnat o'rniga o'qilgan qazo — o'sha namozning 1 qazosi. */
+export const COVER: Partial<Record<PrayerId, QazoId>> = { bomdod: 'bomdod', peshin: 'peshin', asr: 'asr', xufton: 'xufton' };
+/** N yillik eng yomon holat: kunlar soni (kabisa yillari bilan). */
+export const yearsToDays = (y: number) => Math.round(y * 365.25);
 export type Kind = 'hadis' | 'duo' | 'ism';
 export const KINDS: { id: Kind; title: string }[] = [{ id: 'hadis', title: 'Hadis' }, { id: 'duo', title: 'Duo' }, { id: 'ism', title: 'Ism (Asmoul husna)' }];
 export interface Item { id: string; kind: Kind; arabic?: string; text: string; meaning?: string; tasnif?: string; source?: string; learned?: boolean; added: number }
@@ -51,12 +57,13 @@ export interface Psyche {
   items: Item[];
   latin: boolean;                                 // tarjimani lotincha ko'rsatish
   repeat: number;                                 // oyatni necha marta takrorlash
+  cover: boolean;                                 // sunnat o'rniga qazo: namoz belgilansa o'sha namoz qazosi −1
   timer?: number;
 }
 export const EMPTY_PSYCHE = (): Psyche => ({
   days: {}, qazo: { bomdod: 0, peshin: 0, asr: 0, shom: 0, xufton: 0, vitr: 0 },
   zikrTypes: ['Subhanalloh', 'Alhamdulillah', 'Allohu akbar', "Astag'firulloh", 'Salovat'], zikrTarget: 100,
-  pos: '1:1', learned: [], items: [], latin: true, repeat: 3,
+  pos: '1:1', learned: [], items: [], latin: true, repeat: 3, cover: true,
 });
 export const newItem = (kind: Kind): Item => ({ id: uid(), kind, text: '', added: Date.now() });
 

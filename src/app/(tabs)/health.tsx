@@ -10,7 +10,7 @@ import { dayKey } from '@/core/date';
 import { C, FONT_INSCR, FONT_UI } from '@/core/theme';
 import { Screen } from '@/core/ui/kit';
 import { PRAYERS, sleepMin } from '@/features/health/model';
-import { body, psyDay, psyche } from '@/features/health/store';
+import { body, markPrayer, psyche } from '@/features/health/store';
 import { mental } from '@/features/health/mental';
 import { fmtMin } from '@/features/life/model';
 
@@ -36,7 +36,7 @@ export default function Health() {
           {PRAYERS.map((x) => {
             const on = !!pd.prayers?.[x.id];
             return (
-              <Pressable key={x.id} hitSlop={4} onPress={() => { Haptics.selectionAsync().catch(() => {}); psyDay(today, (d) => ({ ...d, prayers: { ...d.prayers, [x.id]: !on } })); }}
+              <Pressable key={x.id} hitSlop={4} onPress={() => { Haptics.selectionAsync().catch(() => {}); markPrayer(today, x.id, !on); }}
                 style={{ alignItems: 'center', gap: 6, minWidth: 56 }} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={x.title}>
                 <View style={[s.dot, on && s.dotOn]}>{on ? <Text style={{ color: C.bg, fontWeight: '700' }}>✓</Text> : null}</View>
                 <Text style={[s.dim, on && { color: C.text }]}>{x.title}</Text>
