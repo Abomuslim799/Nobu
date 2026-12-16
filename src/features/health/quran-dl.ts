@@ -7,31 +7,46 @@ import { useEffect, useState } from 'react';
 
 import { audioSaved, isSaved, loadChapter, saveAudio } from '@/features/health/quran';
 
-export interface DL { kind: 'text' | 'audio' | null; done: number; cur: number; bytes: number; total: number; failed: number; err: string; msg: string }
-let st: DL = { kind: null, done: 0, cur: 0, bytes: 0, total: 0, failed: 0, err: '', msg: '' };
+export interface Active { s: number; bytes: number; total: number }
+export interface DL { kind: 'text' | 'audio' | null; ready: number; active: Active[]; failed: number; err: string; msg: string }
+let st: DL = { kind: null, ready: 0, active: [], failed: 0, err: '', msg: '' };
 let stopFlag = false;
 const subs = new Set<(d: DL) => void>();
 const emit = (p: Partial<DL>) => { st = { ...st, ...p }; subs.forEach((f) => f(st)); };
+const PAR = 3;                                   // bir vaqtda 3 ta sura
+
+async function one(kind: 'text' | 'audio', s: number) {
+  if (kind === 'text') { await loadChapter(s); return; }
+  const c = await loadChapter(s);
+  if (!c.url) throw new Error(`${s}-sura: audio manzili yo'q`);
+  await saveAudio(s, c.url, (b, t) => emit({ active: st.active.map((x) => (x.s === s ? { ...x, bytes: b, total: t } : x)) }));
+}
 
 async function run(kind: 'text' | 'audio') {
   if (st.kind) return;
   stopFlag = false;
-  emit({ kind, done: 0, cur: 0, bytes: 0, total: 0, failed: 0, err: '', msg: '' });
+  const has = kind === 'text' ? isSaved : audioSaved;
+  const queue = Array.from({ length: 114 }, (_, i) => i + 1).filter((s) => !has(s));
+  const tries: Record<number, number> = {};
+  emit({ kind, ready: 114 - queue.length, active: [], failed: 0, err: '', msg: '' });
   activateKeepAwakeAsync('quran-dl').catch(() => {});
   let failed = 0, err = '';
-  for (let s = 1; s <= 114 && !stopFlag; s++) {
-    emit({ cur: s, done: s - 1, bytes: 0, total: 0 });
-    try {
-      if (kind === 'text') { if (!isSaved(s)) await loadChapter(s); }
-      else if (!audioSaved(s)) {
-        const c = await loadChapter(s);
-        if (!c.url) throw new Error(`${s}-sura: audio manzili yo'q`);
-        await saveAudio(s, c.url, (b, t) => emit({ bytes: b, total: t }));
+  const worker = async () => {
+    while (!stopFlag && queue.length) {
+      const s = queue.shift()!;
+      emit({ active: [...st.active, { s, bytes: 0, total: 0 }] });
+      try { await one(kind, s); emit({ ready: st.ready + 1 }); }
+      catch (e) {
+        tries[s] = (tries[s] ?? 0) + 1;
+        if (tries[s] < 2) queue.push(s);                     // xato bo'lsa — oxirida yana bir marta
+        else { failed++; err ||= (e as Error).message ?? String(e); emit({ failed, err }); }
       }
-    } catch (e) { failed++; err ||= (e as Error).message ?? String(e); emit({ failed, err }); }
-  }
+      emit({ active: st.active.filter((x) => x.s !== s) });
+    }
+  };
+  await Promise.all(Array.from({ length: kind === 'text' ? 4 : PAR }, worker));
   deactivateKeepAwake('quran-dl');
-  emit({ kind: null, done: stopFlag ? st.done : 114, msg: stopFlag ? "To'xtatildi — qayta bossangiz davom etadi" : failed ? `${failed} ta sura yuklanmadi — qayta bosing (faqat yetishmaganlari yuklanadi)` : 'Tayyor ✓' });
+  emit({ kind: null, active: [], msg: stopFlag ? "To'xtatildi — qayta bossangiz qolganidan davom etadi" : failed ? `${failed} ta sura yuklanmadi — qayta bosing (faqat yetishmaganlari yuklanadi)` : 'Tayyor ✓' });
 }
 export const quranDL = { text: () => run('text'), audio: () => run('audio'), stop: () => { stopFlag = true; } };
 export function useQuranDL() {

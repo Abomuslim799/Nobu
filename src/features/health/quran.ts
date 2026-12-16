@@ -131,29 +131,43 @@ export function loadChapter(s: number): Promise<Chapter> {
 }
 export const isSaved = (s: number) => { try { return mem.has(s) || new File(dir(), `${s}.json`).exists; } catch { return false; } };
 export const audioFile = (s: number) => new File(dir(), `${s}.mp3`);
-/** Sura ovozini telefonga yozadi: Expo Go'da sinalgan yuklash (legacy createDownloadResumable), baytlar bilan.
- *  60 soniya hech narsa kelmasa — to'xtatib, xato beradi. Avval .part ga yoziladi, tugagach asl nomga. */
+/** Sura ovozini telefonga yozadi. 1-yo'l: oddiy (FOREGROUND) yuklash, baytlar bilan — iOS fon rejimi
+ *  yuklashni kechiktirib yuborardi. 90 soniya hech narsa kelmasa yoki xato bo'lsa — 2-yo'l: fetch bilan to'liq olib yozish. */
 const saving = new Map<number, Promise<void>>();
+async function viaResumable(url: string, part: string, onBytes?: (d: number, t: number) => void) {
+  let last = Date.now();
+  const dl = LFS.createDownloadResumable(url, part, { sessionType: LFS.FileSystemSessionType.FOREGROUND },
+    (p) => { last = Date.now(); onBytes?.(p.totalBytesWritten, p.totalBytesExpectedToWrite); });
+  const run = dl.downloadAsync();
+  let t: ReturnType<typeof setInterval> | undefined;
+  const watch = new Promise<never>((_, no) => {
+    t = setInterval(() => { if (Date.now() - last > 90000) { dl.pauseAsync().catch(() => {}); no(new Error("90 soniya javob yo'q")); } }, 5000);
+  });
+  try {
+    const r = await Promise.race([run, watch]);
+    if (!r || r.status < 200 || r.status >= 300) throw new Error(`HTTP ${r?.status}`);
+  } finally { clearInterval(t); }
+}
+async function viaFetch(url: string, part: string, onBytes?: (d: number, t: number) => void) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const buf = new Uint8Array(await r.arrayBuffer());
+  onBytes?.(buf.length, buf.length);
+  new File(part).write(buf);
+}
 export function saveAudio(s: number, url: string, onBytes?: (done: number, total: number) => void): Promise<void> {
   if (saving.has(s)) return saving.get(s)!;
   const job = (async () => {
     dir();                                                                 // papka bor bo'lsin
     const base = `${LFS.documentDirectory}quran/`;
     const part = `${base}${s}.part.mp3`, fin = `${base}${s}.mp3`;
-    let last = Date.now();
-    const dl = LFS.createDownloadResumable(url, part, {}, (p) => { last = Date.now(); onBytes?.(p.totalBytesWritten, p.totalBytesExpectedToWrite); });
-    const run = dl.downloadAsync();
-    let t: ReturnType<typeof setInterval> | undefined;
-    const watch = new Promise<never>((_, no) => {
-      t = setInterval(() => { if (Date.now() - last > 60000) { dl.pauseAsync().catch(() => {}); no(new Error("60 soniya javob yo'q (internet?)")); } }, 5000);
-    });
-    let r: Awaited<typeof run>;
-    try { r = await Promise.race([run, watch]); clearInterval(t); } catch (e) {
-      clearInterval(t);
-      await LFS.deleteAsync(part, { idempotent: true }).catch(() => {});
-      throw new Error(`${s}-sura ovozi: ${(e as Error)?.message ?? String(e)}`);
+    const errs: string[] = [];
+    let ok = false;
+    for (const how of [viaResumable, viaFetch]) {
+      try { await LFS.deleteAsync(part, { idempotent: true }); await how(url, part, onBytes); ok = true; break; }
+      catch (e) { errs.push((e as Error)?.message ?? String(e)); }
     }
-    if (!r || r.status < 200 || r.status >= 300) { await LFS.deleteAsync(part, { idempotent: true }).catch(() => {}); throw new Error(`${s}-sura ovozi: HTTP ${r?.status}`); }
+    if (!ok) { await LFS.deleteAsync(part, { idempotent: true }).catch(() => {}); throw new Error(`${s}-sura ovozi: ${errs.join(' · ')}`); }
     const info = await LFS.getInfoAsync(part);
     if (!info.exists || (info.size ?? 0) < 20000) { await LFS.deleteAsync(part, { idempotent: true }).catch(() => {}); throw new Error(`${s}-sura ovozi: fayl bo'sh keldi`); }
     await LFS.deleteAsync(fin, { idempotent: true }).catch(() => {});
