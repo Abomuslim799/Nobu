@@ -2,12 +2,12 @@
  * oyat.tsx — kunlik oyat: arabcha so'zlar (o'qilayotgani yoritiladi, bossangiz — shu so'z alohida),
  *   Mishari al-Afasy, takror va tezlik, Shayx tarjimasi (kirill asl; lotincha — faqat ko'rinish).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import { C } from '@/core/theme';
 import { cyr2lat, nextKey, parseKey } from '@/features/health/model';
-import { getVerse, lastError, surahNames, useRecite, type Verse } from '@/features/health/quran';
+import { audioCount, audioSaved, saveAudio, downloadAll, getVerse, lastError, loadChapter, prefetch, savedCount, surahNames, useRecite, type Verse } from '@/features/health/quran';
 import { psyDay, psyche } from '@/features/health/store';
 import { Box, L, Seg } from '@/features/life/parts';
 
@@ -26,7 +26,7 @@ export function OyatCard({ day }: { day: string }) {
     let live = true;
     setV(null); setErr(null);
     getVerse(key).then((x) => live && setV(x)).catch((e) => live && setErr(lastError || String(e?.message ?? e)));
-    nextKey(key) && getVerse(nextKey(key)).catch(() => {});      // ertangisini oldindan
+    prefetch(key, 30).catch(() => {});      // keyingi 30 oyat suralari — oldindan telefonga
     return () => { live = false; };
   }, [key, tryN]);
   if (!p) return null;
@@ -92,6 +92,39 @@ export function OyatCard({ day }: { day: string }) {
         <Pressable onPress={() => go(nextKey(key))} style={[L.chip, { justifyContent: 'center', width: 52 }]} accessibilityLabel="Keyingi oyat"><Text style={L.txt}>›</Text></Pressable>
       </View>
       <Text style={L.dim}>Yodlangan: {p.learned.length} oyat. So'zni bossangiz — o'sha so'z alohida o'qiladi.</Text>
+      <Downloads sura={+s} />
     </Box>
+  );
+}
+
+/** Telefonga yuklab olish: butun Qur'on matni+tarjimasi, shu suraning ovozi. Hammasi Documents/quran'da qoladi. */
+function Downloads({ sura }: { sura: number }) {
+  const [txt, setTxt] = useState(savedCount());
+  const [aud, setAud] = useState(audioSaved(sura));
+  const [busy, setBusy] = useState<string | null>(null);
+  const stop = useRef(false);
+  useEffect(() => { setAud(audioSaved(sura)); setTxt(savedCount()); }, [sura]);
+  useEffect(() => () => { stop.current = true; }, []);
+  const all = async () => {
+    stop.current = false;
+    setBusy('0/114');
+    const fail = await downloadAll((n) => setBusy(`${n}/114`), () => stop.current);
+    setTxt(savedCount()); setBusy(fail ? `${fail} ta sura yuklanmadi — qayta bosing` : null);
+  };
+  const audio = async () => {
+    setBusy('Ovoz yuklanmoqda…');
+    try { const c = await loadChapter(sura); await saveAudio(sura, c.url); setAud(true); setBusy(null); }
+    catch (e) { setBusy(`Ovoz: ${(e as Error).message}`); }
+  };
+  return (
+    <View style={{ gap: 6, borderTopWidth: 1, borderColor: C.cardBorder, paddingTop: 10 }}>
+      <Text style={L.dim}>Telefonda: matn va tarjima {txt}/114 sura · ovoz {audioCount()} sura{aud ? ' (shu sura ✓)' : ''}</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {txt < 114 && <Pressable disabled={!!busy} onPress={all} style={[L.seg, { opacity: busy ? 0.5 : 1 }]}><Text style={L.segT}>Butun Qur'on matni (~10 MB)</Text></Pressable>}
+        {!aud && <Pressable disabled={!!busy} onPress={audio} style={[L.seg, { opacity: busy ? 0.5 : 1 }]}><Text style={L.segT}>Shu sura ovozi</Text></Pressable>}
+      </View>
+      {busy ? <Text style={[L.dim, { color: C.gold }]}>{busy}</Text> : null}
+      <Text style={L.dim}>Keyingi 30 oyat o'zi oldindan yuklanadi. Saqlangan narsa internetsiz, darhol ochiladi.</Text>
+    </View>
   );
 }
