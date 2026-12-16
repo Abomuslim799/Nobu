@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Updates from 'expo-updates';
 import { useEffect } from 'react';
 import { Appearance, DevSettings, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StoreProvider, markActive } from '@/store';
 import { C, SCHEME } from '@/core/theme';
@@ -26,6 +27,7 @@ export default function RootLayout() {
   useFonts({ YoungSerif_400Regular, Marcellus_400Regular, Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   return (
     <StoreProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={{ flex: 1 }} onTouchStart={() => { markActive(); touched(); }}>
         <StatusBar style={SCHEME === 'light' ? 'dark' : 'light'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg },
@@ -41,6 +43,7 @@ export default function RootLayout() {
           <Stack.Screen name="library/quote/[id]" options={{ presentation: 'modal' }} />
         </Stack>
       </View>
+      </GestureHandlerRootView>
     </StoreProvider>
   );
 }

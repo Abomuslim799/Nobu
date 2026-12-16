@@ -24,6 +24,7 @@ import { useDrill } from '@/features/english/drill/store';
 import { APP_NAME, VERSION } from '@/core/config';
 import { QuoteCard } from '@/features/library/quote-card';
 import { Button, Card, Screen, T } from '@/core/ui/kit';
+import { todaySummary } from '@/features/todo/store';
 
 const WEEKDAYS = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];   // Date.getDay(): 0 = yakshanba
 
@@ -38,7 +39,8 @@ export default function Today() {
 
   // Miya jurnali — ekranga qaytganda yangilanadi
   const [log, setLog] = useState<BrainEntry[]>([]);
-  useFocusEffect(useCallback(() => { if (!(ARCHIVE.brainGames && ARCHIVE.chess)) getBrainLog().then(setLog); reloadVocab(); reloadDrill(); }, [reloadVocab, reloadDrill]));
+  const [todo, setTodo] = useState<Awaited<ReturnType<typeof todaySummary>> | null>(null);
+  useFocusEffect(useCallback(() => { if (!(ARCHIVE.brainGames && ARCHIVE.chess)) getBrainLog().then(setLog); todaySummary().then(setTodo); reloadVocab(); reloadDrill(); }, [reloadVocab, reloadDrill]));
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const todayLog = log.filter((e) => e.at >= start.getTime());
 
@@ -113,6 +115,15 @@ export default function Today() {
         </Card>
       </Pressable>
 
+      <Pressable onPress={() => router.push('/vazifalar')} style={({ pressed }) => [s.todo, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.todoT}>✓ Vazifalar{todo && todo.total ? ` · ${todo.done}/${todo.total}` : ''}</Text>
+          <T dim size={12}>{!todo || !todo.total ? "Bugunga vazifa yo'q — qo'shish" : todo.done === todo.total ? 'Bugungi vazifalar bajarildi'
+            : todo.next ? `Keyingisi ${todo.next.time} — ${todo.next.title}` : `${todo.total - todo.done} ta qoldi`}</T>
+        </View>
+        <T dim>›</T>
+      </Pressable>
+
       <Pressable onPress={() => router.push('/test')} style={({ pressed }) => [s.bolt, dd && s.boltDone, pressed && { opacity: 0.8 }]}>
         <Text style={[s.boltT, dd && { color: C.text }]}>{dd ? `✓ Bugungi test · ${dd.ok}/${dd.n}` : `⚡ Kunlik test · ${ARCHIVE.science ? 4 : 10} savol`}</Text>
         <Text style={[s.boltS, dd && { color: C.dim }]}>{dd ? `${dd.after - dd.before >= 0 ? '+' : ''}${dd.after - dd.before} FR · yana mashq qilish` : ARCHIVE.science ? 'ingliz tili' : 'ingliz · matematika · geometriya · fizika'}</Text>
@@ -177,6 +188,8 @@ const DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'J
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 
 const s = StyleSheet.create({
+  todo: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.goldSoft },
+  todoT: { color: C.text, fontSize: 16, fontWeight: '700' },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   h1: { color: C.text, fontFamily: FONT_DISPLAY, fontSize: 28 },
   h2: { color: C.text, fontFamily: FONT_DISPLAY, fontSize: 18 },

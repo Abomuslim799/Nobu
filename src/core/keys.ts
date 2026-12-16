@@ -32,6 +32,8 @@ export const KEYS = {
   writing: (unit: string) => `farobiy.writing.${unit}`,
   v2: (topic: string) => `farobiy.v2.${topic}`,   // v2 dars: o'tilgan rejimlar, Feynman bahosi
   v2feyn: 'farobiy.v2.feyn',                      // + .<kun> — kunlik Feynman sessiyalari soni
+  todo: 'farobiy.todo.v1',                        // vazifalar: ro'yxat, kunlik reja (takrorlanuvchi), eslatmalar
+  kundalik: 'farobiy.kundalik.v1',                // eski kundalik saytidan olingan to'liq arxiv (vazifalar, sport, xarajatlar)
   ebook: 'farobiy.ebook.v1',                      // ilova ichidagi kitoblar: joy, belgilar, qism fikrlari
   ebookGloss: (book: string) => `farobiy.ebook.gloss.${book}`, // qism → ot/fe'llar (serverdan kitob bilan; zaxiraga kirmaydi)
   ebookText: (book: string) => `farobiy.ebook.text.${book}`,   // kitob matni keshi (saytdan qayta yuklanadi — zaxiraga kirmaydi)
