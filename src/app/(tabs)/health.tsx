@@ -11,11 +11,13 @@ import { C, FONT_INSCR, FONT_UI } from '@/core/theme';
 import { Screen } from '@/core/ui/kit';
 import { PRAYERS, sleepMin } from '@/features/health/model';
 import { body, psyDay, psyche } from '@/features/health/store';
+import { mental } from '@/features/health/mental';
 import { fmtMin } from '@/features/life/model';
 
 export default function Health() {
-  const p = psyche.useStore(), b = body.useStore();
+  const p = psyche.useStore(), b = body.useStore(), mt = mental.useStore();
   const today = dayKey();
+  const mood = mt?.days[today];
   const pd = p?.days[today] ?? {};
   const prayed = PRAYERS.filter((x) => pd.prayers?.[x.id]).length;
   const qazo = p ? Object.values(p.qazo).reduce((a, c) => a + c, 0) : 0;
@@ -59,10 +61,11 @@ export default function Health() {
         </View>
       </Pressable>
 
-      <View style={[s.card, { opacity: 0.6 }]}>
-        <View style={s.row}><Text style={s.h2}>Mental</Text><Text style={s.dim}>muhokamadan keyin</Text></View>
-        <Text style={s.dim}>Nima kuzatilishini avval birga kelishib olamiz.</Text>
-      </View>
+      <Pressable onPress={() => router.push('/salomatlik/mental')} style={s.card} accessibilityRole="button">
+        <View style={s.row}><Text style={s.h2}>Mental</Text><Text style={s.dim}>shaxsiy · ochish ›</Text></View>
+        <Text style={s.dim}>{mood?.mood ? `Bugun: kayfiyat ${mood.mood} · energiya ${mood.energy ?? '—'} · stress ${mood.stress ?? '—'}` : 'Bugungi holat hali belgilanmagan'}</Text>
+        <Pressable onPress={() => router.push('/salomatlik/mental')} style={{ alignSelf: 'flex-start' }}><Text style={{ color: C.gold }}>Nafas mashqi · fikrni tekshirish ›</Text></Pressable>
+      </Pressable>
     </Screen>
   );
 }

@@ -13,9 +13,11 @@ import { AREAS, addDays, hasLife, uid, type Top as TopItem } from '@/features/li
 import { life, useLife } from '@/features/life/store';
 import { Box, Btn, L, Top } from '@/features/life/parts';
 import { Dot } from '@/features/life/ui';
+import { mental, setMood } from '@/features/health/mental';
 
 export default function Kechki() {
   const l = useLife();
+  const mt = mental.useStore();
   const p = useLocalSearchParams<{ day?: string }>();
   const today = dayKey();
   const target = p.day ?? (new Date().getHours() < 12 ? today : addDays(today, 1));
@@ -25,6 +27,7 @@ export default function Kechki() {
   const [pick, setPick] = useState<TopItem[]>([]);
   const [one, setOne] = useState('');
   const [inited, setInited] = useState(false);
+  const [shukr, setShukr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!l || inited) return;
@@ -42,14 +45,33 @@ export default function Kechki() {
   const ok = pick.length > 0;
   const life_ = hasLife(l, pick);
   const save = () => {
-    life.setTop(target, pick);
+    if (pick.length || l.days[target]?.top.length) life.setTop(target, pick);
     if (what.trim() || block.trim()) life.setNotes(review, what.trim(), block.trim());
+    if (shukr !== null) setMood(review, { shukr: shukr.trim() });
     router.back();
   };
 
   return (
     <Screen>
       <Top title="Kechki tahlil" sub={target === today ? 'Bugun uchun 3 ta ish' : 'Ertangi 3 ta ish'} />
+
+      <Box title={review === today ? 'Holat' : 'Kechagi holat'} right="faqat Mental'da ko'rinadi">
+        {([['mood', 'Kayfiyat'], ['energy', 'Energiya'], ['stress', 'Stress']] as const).map(([k, t]) => (
+          <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[L.txt, { width: 82 }]}>{t}</Text>
+            {[1, 2, 3, 4, 5].map((n) => {
+              const on = mt?.days[review]?.[k] === n;
+              return (
+                <Pressable key={n} onPress={() => setMood(review, { [k]: n })} style={[L.seg, { minHeight: 40 }, on && L.segOn]} accessibilityLabel={`${t} ${n}`}>
+                  <Text style={[L.segT, on && { color: C.text, fontWeight: '700' }]}>{n}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+        <Text style={L.dim}>1 — past · 5 — yuqori (stressda 5 — juda kuchli)</Text>
+        <TextInput value={shukr ?? mt?.days[review]?.shukr ?? ''} onChangeText={setShukr} placeholder="Bugun nima uchun shukr qilaman?" placeholderTextColor={C.dim} style={L.input} />
+      </Box>
 
       <Box title={review === today ? 'Bugun' : 'Kecha'} right="ixtiyoriy">
         <TextInput value={what} onChangeText={setWhat} placeholder="Nima bo'ldi?" placeholderTextColor={C.dim} style={L.input} multiline />
@@ -95,7 +117,7 @@ export default function Kechki() {
           <Text style={L.dim}>{l.workEnd} dan keyin ish — faqat shu 3 tada bo'lsa</Text>
         </View>
       )}
-      <Btn label="Saqlash" onPress={save} disabled={!ok} />
+      <Btn label={ok ? 'Saqlash' : "Saqlash (3 ta ishsiz)"} onPress={save} />
     </Screen>
   );
 }

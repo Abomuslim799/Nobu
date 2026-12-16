@@ -336,3 +336,16 @@ import { cyr2lat, nextKey, parseKey, sleepMin } from '../src/features/health/mod
   eq(parseKey('2:287'), null, 'parseKey chegara'); eq(parseKey(' 2 : 255')?.join(':'), '2:255', 'parseKey');
   eq(sleepMin({ bed: '23:30', wake: '06:30' }), 420, 'sleepMin');
 }
+
+// ---- mental
+import { link as mLink, lowStreak } from '../src/features/health/mental';
+{
+  const days: Record<string, { mood: number }> = {};
+  ['01', '02', '03', '04', '05', '06'].forEach((d, i) => { days[`2026-12-${d}`] = { mood: i < 3 ? 4 : 2 }; });
+  const r = mLink(days, 'x', (d) => d <= '2026-12-03');
+  if (!r || r.yes !== 4 || r.no !== 2) throw new Error('mental: link');
+  if (mLink(days, 'y', (d) => d === '2026-12-01')) throw new Error('mental: link kam kun');
+  const low: Record<string, { mood: number }> = {};
+  for (let i = 1; i <= 10; i++) low[`2026-12-${String(i).padStart(2, '0')}`] = { mood: 2 };
+  if (!lowStreak(low, '2026-12-10') || lowStreak(days, '2026-12-10')) throw new Error('mental: lowStreak');
+}

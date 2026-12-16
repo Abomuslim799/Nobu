@@ -36,6 +36,7 @@ export const KEYS = {
   life: 'farobiy.life.v1',
   body: 'farobiy.body.v1',                        // jismoniy: uyqu, mashqlar
   psyche: 'farobiy.psyche.v1',                    // ruhiy (shaxsiy): namoz, qazo, zikr, oyat, hadis/duo/ism, vaqt — faqat Psyche ichida ko'rinadi
+  mental: 'farobiy.mental.v1',                    // kunlik holat (kayfiyat/energiya/stress), shukr, fikr yozuvlari — faqat Mental ichida
   quran: 'farobiy.quran.cache',                   // oyat matni, tarjima, audio vaqtlari keshi (qayta yuklanadi — zaxiraga kirmaydi)                        // hayot nazorati: ishlar, vaqt yozuvlari, 3 ta vazifa, tahlil, baholash
   kundalik: 'farobiy.kundalik.v1',                // eski kundalik saytidan olingan to'liq arxiv (vazifalar, sport, xarajatlar)
   ebook: 'farobiy.ebook.v1',                      // ilova ichidagi kitoblar: joy, belgilar, qism fikrlari
