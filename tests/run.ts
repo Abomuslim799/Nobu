@@ -310,3 +310,18 @@ if (fails) { console.error(`\n${fails} ta xato`); process.exit(1); }
   ok(autoRank('shogird', 1405) === 'mudarris' && autoRank('mudarris', 1380) === 'mudarris' && autoRank('mudarris', 1340) === 'mutaallim' && autoRank('shogird', 1000) === 'shogird', 'autoRank: ko\'tarilish va 50 ballik zaxira');
 }
 console.log(`OK — ${LESSONS.length} dars, ${Object.keys(expect).length} mashq; fizika, savollar, FR, xotira, sana testlari o'tdi`);
+
+// ---- hayot nazorati
+import { EMPTY_LIFE, byArea, hasLife, minutesOn, verdict, weekOf as lifeWeek } from '../src/features/life/model';
+{
+  const l = EMPTY_LIFE();
+  const sport = l.acts.find((a) => a.title === 'Sport')!, ish = l.acts.find((a) => a.title === 'Ish')!;
+  l.logs.push({ id: '1', act: sport.id, day: '2026-12-16', min: 30, at: 0 }, { id: '2', act: ish.id, day: '2026-12-16', min: 120, at: 0 });
+  const m = minutesOn(l, '2026-12-16', 20);
+  const a = byArea(l, m);
+  if (a.sog !== 30 || a.ish !== 120 || a.osi !== 20) throw new Error('life: byArea ' + JSON.stringify(a));
+  if (lifeWeek('2026-12-16') !== '2026-12-14' || lifeWeek('2026-12-20') !== '2026-12-14') throw new Error('life: weekOf');
+  if (verdict({ imp: true, use: false }) !== 'usul' || verdict({ imp: false, use: false }) !== 'tashla') throw new Error('life: verdict');
+  if (hasLife(l, [{ id: 'a', title: 'Ish', act: ish.id, done: false }])) throw new Error('life: hasLife');
+  if (!hasLife(l, [{ id: 'b', title: 'Hujjat', done: false }])) throw new Error('life: hasLife bir martalik');
+}

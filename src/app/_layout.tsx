@@ -8,11 +8,12 @@
 import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { Marcellus_400Regular } from '@expo-google-fonts/marcellus';
 import { useFonts, YoungSerif_400Regular } from '@expo-google-fonts/young-serif';
-import { Stack, usePathname } from 'expo-router';
+import { Stack, router, usePathname } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import * as Updates from 'expo-updates';
 import { useEffect } from 'react';
-import { Appearance, DevSettings, View } from 'react-native';
+import { Appearance, DevSettings, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StoreProvider, markActive } from '@/store';
@@ -24,6 +25,15 @@ const NO_SWIPE = { gestureEnabled: false, fullScreenGestureEnabled: false };
 export default function RootLayout() {
   const path = usePathname();
   useEffect(() => { routeChanged(path); }, [path]);
+  // Bildirishnoma bosilsa — tegishli ekranga (masalan, kechki tahlil)
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const url = r.notification.request.content.data?.url;
+      if (typeof url === 'string') router.push(url as never);
+    });
+    return () => sub.remove();
+  }, []);
   useFonts({ YoungSerif_400Regular, Marcellus_400Regular, Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   return (
     <StoreProvider>
