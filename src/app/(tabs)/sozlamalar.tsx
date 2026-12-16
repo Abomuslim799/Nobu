@@ -14,6 +14,7 @@ import { fmtMin } from '@/features/life/model';
 import { life, useLife } from '@/features/life/store';
 import { BackupBox, ServerLink, SpeedBox, ThemePick, VoiceCheck } from '@/features/settings/parts';
 import { AudioBox } from '@/features/settings/audio';
+import { QuranDownloads } from '@/features/health/quran-settings';
 import { useProgress } from '@/store';
 
 export default function Settings() {
@@ -35,6 +36,7 @@ export default function Settings() {
 
       <Sec title="Ko'rinish" open><ThemePick /></Sec>
       <Sec title="Kun tartibi" sub="ish soati, chegaralar, kechki eslatma" open><LifeBox /></Sec>
+      <Sec title="Qur'on (oflayn)" sub="matn va ovozni telefonga yuklash"><QuranDownloads /></Sec>
       <Sec title="Zaxira" sub="server va fayl">
         <BackupBox />
         {Platform.OS !== 'web' && (

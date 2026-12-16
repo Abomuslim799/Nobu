@@ -12,6 +12,7 @@ import { Screen } from '@/core/ui/kit';
 import { PRAYERS, QAZO, RAKAT, yearsToDays } from '@/features/health/model';
 import { TodayItems } from '@/features/health/items';
 import { OyatCard } from '@/features/health/oyat';
+import { SuraCard } from '@/features/health/sura-card';
 import { markPrayer, psyDay, psyche } from '@/features/health/store';
 import { addDays, fmtMin, weekOf } from '@/features/life/model';
 import { Box, L, Top } from '@/features/life/parts';
@@ -51,6 +52,7 @@ export default function Ruhiy() {
       </Box>
 
       <OyatCard day={today} />
+      <SuraCard initial={+(p.pos.split(':')[0])} />
       <TodayItems day={today} />
 
       <Box title="Zikr" right={`maqsad ${p.zikrTarget}`}>

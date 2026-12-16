@@ -130,17 +130,21 @@ export function loadChapter(s: number): Promise<Chapter> {
 }
 export const isSaved = (s: number) => { try { return mem.has(s) || new File(dir(), `${s}.json`).exists; } catch { return false; } };
 export const audioFile = (s: number) => new File(dir(), `${s}.mp3`);
-/** Sura ovozini telefonga: avval .part faylga, to'liq tushgach — asl nomga (uzilib qolsa buzuq fayl qolmaydi). */
+/** Sura ovozini telefonga yozadi (iOS avval vaqtinchalik joyga yuklab, tugagach ko'chiradi — buzuq fayl qolmaydi).
+ *  onBytes — yuklanayotgan baytlar (jarayonni ko'rsatish uchun). */
 const saving = new Map<number, Promise<void>>();
-export function saveAudio(s: number, url: string): Promise<void> {
+export function saveAudio(s: number, url: string, onBytes?: (done: number, total: number) => void): Promise<void> {
   if (saving.has(s)) return saving.get(s)!;
   const job = (async () => {
-    const tmp = new File(dir(), `${s}.part`);
-    if (tmp.exists) tmp.delete();
-    await File.downloadFileAsync(url, tmp, { idempotent: true });
     const f = audioFile(s);
-    if (f.exists) f.delete();
-    tmp.move(f);
+    try {
+      const mk = (File as unknown as { createDownloadTask?: (u: string, d: File, o: object) => { downloadAsync: () => Promise<unknown> } }).createDownloadTask;
+      if (mk && onBytes) await mk(url, f, { idempotent: true, onProgress: (p: { bytesWritten: number; totalBytes: number }) => onBytes(p.bytesWritten, p.totalBytes) }).downloadAsync();
+      else await File.downloadFileAsync(url, f, { idempotent: true });
+    } catch (e) {
+      throw new Error(`${s}-sura ovozi: ${(e as Error)?.message ?? String(e)}`);
+    }
+    if (!f.exists || (f.size ?? 0) < 20000) { try { if (f.exists) f.delete(); } catch { /* */ } throw new Error(`${s}-sura ovozi: fayl bo'sh keldi`); }
   })().finally(() => saving.delete(s));
   saving.set(s, job);
   return job;
@@ -171,27 +175,8 @@ export async function prefetch(key: string, n = 30, audio = false) {
 }
 
 /** Butun Qur'on matni va tarjimasi (ovozsiz, ~10 MB). onStep(tayyor, jami). */
-export async function downloadAll(onStep: (done: number) => void, stop: () => boolean) {
-  let done = 0, fail = 0;
-  for (let s = 1; s <= 114; s++) {
-    if (stop()) break;
-    try { await loadChapter(s); } catch { fail++; }
-    onStep(++done);
-  }
-  return fail;
-}
 /** Butun Qur'on ovozi (114 sura, Mishari). Saqlanganlar o'tkazib yuboriladi — to'xtab qolsa, qayta bosish davom ettiradi. */
-export async function downloadAllAudio(onStep: (done: number, sura: number) => void, stop: () => boolean) {
-  let fail = 0;
-  for (let s = 1; s <= 114; s++) {
-    if (stop()) break;
-    onStep(s - 1, s);
-    if (audioSaved(s)) continue;
-    try { const c = await loadChapter(s); if (c.url) await saveAudio(s, c.url); } catch { fail++; }
-  }
-  onStep(114, 114);
-  return fail;
-}
+
 /** Telefondagi Qur'on fayllari hajmi (MB). */
 export function savedMB() {
   let b = 0;
@@ -224,6 +209,7 @@ export function useRecite(key: string | null, repeat: number) {
     const pl = p.current;
     if (!pl || !key) return;
     stop();
+    import('@/features/health/sura-player').then((m) => m.suraPlayer.pause()).catch(() => {});
     setState('loading');
     let tm: Awaited<ReturnType<typeof timing>>;
     try { tm = await timing(key); } catch (e) { lastError = `Audio: ${(e as Error).message}`; setState('error'); return; }
