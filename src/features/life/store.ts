@@ -16,6 +16,9 @@ const subs = new Set<(l: Life) => void>();
 function load() {
   loading ??= readJSON<Partial<Life> | null>(KEYS.life, null).then((x) => {
     state = x ? { ...EMPTY_LIFE(), ...x } : EMPTY_LIFE();
+    // Namoz — shaxsiy, faqat Psyche ichida: umumiy ro'yxatdan va yozuvlardan olinadi
+    const nm = state.acts.filter((a) => a.title === 'Namoz').map((a) => a.id);
+    if (nm.length) { state = { ...state, acts: state.acts.filter((a) => !nm.includes(a.id)), logs: state.logs.filter((g) => !nm.includes(g.act)) }; writeJSON(KEYS.life, state); }
     if (!x) writeJSON(KEYS.life, state);
     return state;
   });
@@ -41,6 +44,11 @@ export const life = {
     upd((l) => ({ ...l, logs: [...l.logs.filter((g) => !(g.act === act && g.day === day)), ...(min > 0 ? [{ id: uid(), act, day, min, at: Date.now() }] : [])] }));
   },
   saveAct(a: Act) { upd((l) => ({ ...l, acts: l.acts.some((x) => x.id === a.id) ? l.acts.map((x) => (x.id === a.id ? a : x)) : [...l.acts, a] })); },
+  /** Nomi bo'yicha ish (yo'q bo'lsa — yaratiladi). Health'dan sport vaqtini yozish uchun. */
+  ensureAct(title: string, area: Area): string {
+    const a = state?.acts.find((x) => x.title.toLowerCase() === title.toLowerCase());
+    return a ? a.id : life.addAct(title, area).id;
+  },
   addAct(title: string, area: Area): Act {
     const a: Act = { id: uid(), title: title.trim(), area, usual: 30, created: Date.now() };
     upd((l) => ({ ...l, acts: [...l.acts, a] }));

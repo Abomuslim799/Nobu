@@ -33,7 +33,10 @@ export const KEYS = {
   v2: (topic: string) => `farobiy.v2.${topic}`,   // v2 dars: o'tilgan rejimlar, Feynman bahosi
   v2feyn: 'farobiy.v2.feyn',                      // + .<kun> — kunlik Feynman sessiyalari soni
   todo: 'farobiy.todo.v1',                        // vazifalar: ro'yxat, kunlik reja (takrorlanuvchi), eslatmalar
-  life: 'farobiy.life.v1',                        // hayot nazorati: ishlar, vaqt yozuvlari, 3 ta vazifa, tahlil, baholash
+  life: 'farobiy.life.v1',
+  body: 'farobiy.body.v1',                        // jismoniy: uyqu, mashqlar
+  psyche: 'farobiy.psyche.v1',                    // ruhiy (shaxsiy): namoz, qazo, zikr, oyat, hadis/duo/ism, vaqt — faqat Psyche ichida ko'rinadi
+  quran: 'farobiy.quran.cache',                   // oyat matni, tarjima, audio vaqtlari keshi (qayta yuklanadi — zaxiraga kirmaydi)                        // hayot nazorati: ishlar, vaqt yozuvlari, 3 ta vazifa, tahlil, baholash
   kundalik: 'farobiy.kundalik.v1',                // eski kundalik saytidan olingan to'liq arxiv (vazifalar, sport, xarajatlar)
   ebook: 'farobiy.ebook.v1',                      // ilova ichidagi kitoblar: joy, belgilar, qism fikrlari
   ebookGloss: (book: string) => `farobiy.ebook.gloss.${book}`, // qism → ot/fe'llar (serverdan kitob bilan; zaxiraga kirmaydi)
@@ -41,7 +44,7 @@ export const KEYS = {
 } as const;
 
 /** Zaxiraga kirmaydigan kalitlar (qurilmaga xos). */
-export const LOCAL_ONLY = new Set<string>([KEYS.server, KEYS.backupLast]);
+export const LOCAL_ONLY = new Set<string>([KEYS.server, KEYS.backupLast, KEYS.quran]);
 /** Kalit zaxiraga kirmaydimi: qurilmaga xos yoki qayta yuklanadigan kesh. */
 export const localOnly = (key: string) => LOCAL_ONLY.has(key) || key.startsWith('farobiy.ebook.text.') || key.startsWith('farobiy.ebook.gloss.') || key.startsWith('farobiy.guide.ex.');
 

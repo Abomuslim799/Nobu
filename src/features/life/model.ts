@@ -35,7 +35,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 const seed = (title: string, area: Area, usual: number, auto?: 'read'): Act => ({ id: uid(), title, area, usual, auto, created: 0 });
 export const EMPTY_LIFE = (): Life => ({
   acts: [
-    seed('Sport', 'sog', 30), seed('Namoz', 'sog', 25),
+    seed('Sport', 'sog', 30),
     seed('Kitob', 'osi', 20, 'read'), seed('Ingliz tili', 'osi', 30), seed('Python', 'osi', 45),
     seed('Oila bilan vaqt', 'oil', 60), seed("Ota-onaga qo'ng'iroq", 'oil', 15),
     seed('Ish', 'ish', 60), seed('Hisobot', 'ish', 60),

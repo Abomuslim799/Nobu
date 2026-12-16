@@ -325,3 +325,14 @@ import { EMPTY_LIFE, byArea, hasLife, minutesOn, verdict, weekOf as lifeWeek } f
   if (hasLife(l, [{ id: 'a', title: 'Ish', act: ish.id, done: false }])) throw new Error('life: hasLife');
   if (!hasLife(l, [{ id: 'b', title: 'Hujjat', done: false }])) throw new Error('life: hasLife bir martalik');
 }
+
+// ---- health
+import { cyr2lat, nextKey, parseKey, sleepMin } from '../src/features/health/model';
+{
+  const eq = (a: unknown, b: unknown, m: string) => { if (a !== b) throw new Error(`health: ${m}: ${a} ≠ ${b}`); };
+  eq(cyr2lat('Айт: «У Аллоҳ ягонадир.'), 'Ayt: «U Alloh yagonadir.', 'cyr2lat 1');
+  eq(cyr2lat('Ўзбек тили ва ғайрат, қалб, ер, келди'), 'Oʻzbek tili va gʻayrat, qalb, yer, keldi', 'cyr2lat 2');
+  eq(nextKey('1:7'), '2:1', 'nextKey'); eq(nextKey('114:6'), '1:1', 'nextKey oxiri'); eq(nextKey('2:1', -1), '1:7', 'nextKey orqa');
+  eq(parseKey('2:287'), null, 'parseKey chegara'); eq(parseKey(' 2 : 255')?.join(':'), '2:255', 'parseKey');
+  eq(sleepMin({ bed: '23:30', wake: '06:30' }), 420, 'sleepMin');
+}
