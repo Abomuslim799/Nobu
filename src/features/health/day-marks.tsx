@@ -51,23 +51,23 @@ export function DayMarks({ day }: { day: string }) {
             </View>
           ))}
         </View>
-        <Scale label="Uyqu sifati" value={b.sleep[day]?.q} onPick={(q) => { tap(); setSleep({ ...sl, q }); }} />
+        <Scale label="Uyqu sifati" hint="1 yomon · 5 a'lo" value={b.sleep[day]?.q} onPick={(q) => { tap(); setSleep({ ...sl, q }); }} />
       </View>
 
       <View style={s.sep} />
       <View style={{ gap: 8 }}>
-        <Scale label="Kayfiyat" value={mood.mood} onPick={(n) => { tap(); setMood(day, { mood: n }); }} />
-        <Scale label="Energiya" value={mood.energy} onPick={(n) => { tap(); setMood(day, { energy: n }); }} />
-        <Scale label="Stress" value={mood.stress} onPick={(n) => { tap(); setMood(day, { stress: n }); }} />
+        <Scale label="Kayfiyat" hint="1 yomon · 5 a'lo" value={mood.mood} onPick={(n) => { tap(); setMood(day, { mood: n }); }} />
+        <Scale label="Energiya" hint="1 holsiz · 5 tetik" value={mood.energy} onPick={(n) => { tap(); setMood(day, { energy: n }); }} />
+        <Scale label="Stress" hint="1 yo'q · 5 juda kuchli" value={mood.stress} onPick={(n) => { tap(); setMood(day, { stress: n }); }} />
       </View>
     </View>
   );
 }
 
-function Scale({ label, value, onPick }: { label: string; value?: number; onPick: (n: number) => void }) {
+function Scale({ label, value, onPick, hint }: { label: string; value?: number; onPick: (n: number) => void; hint?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <Text style={[s.lbl, { width: 92 }]}>{label}</Text>
+      <View style={{ width: 92 }}><Text style={s.lbl}>{label}</Text>{hint ? <Text style={[s.dim, { fontSize: 10 }]}>{hint}</Text> : null}</View>
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable key={n} onPress={() => onPick(n)} style={[s.num, value === n && s.numOn]} accessibilityLabel={`${label} ${n}`}>
           <Text style={[s.numT, value === n && { color: C.text, fontFamily: FONT_UI.b }]}>{n}</Text>
