@@ -12,7 +12,7 @@ import { pushPlan } from '@/core/server';
 import { firstFrame } from '@/core/perf';
 import { C, FONT_INSCR, FONT_UI } from '@/core/theme';
 import { Screen } from '@/core/ui/kit';
-import { AREAS, byArea, fmtMin, minutesOn, type Act } from '@/features/life/model';
+import { AREAS, addDays, byArea, fmtMin, minutesOn, type Act } from '@/features/life/model';
 import { life, scheduleEvening, useLife } from '@/features/life/store';
 import { ActSheet, AreaBar, Dot } from '@/features/life/ui';
 import { todaySummary } from '@/features/todo/store';
@@ -23,8 +23,14 @@ const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avg
 
 export default function Bugun() {
   const l = useLife();
-  const { todayRead } = useProgress();
-  const today = dayKey(), now = new Date();
+  const { data } = useProgress();
+  const real = dayKey();
+  // Kun: bugun yoki o'tgan 7 kundan biri (unutilgan kunni belgilash uchun)
+  const [back, setBack] = useState(0);
+  const today = addDays(real, -back), isToday = back === 0;
+  const [y, mo, dd] = today.split('-').map(Number);
+  const now = new Date(y, mo - 1, dd);
+  const todayRead = data.days[today]?.read ?? 0;
   const [sheet, setSheet] = useState<Act | null>(null);
   const [toast, setToast] = useState<{ text: string; id: string } | null>(null);
   const tRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,8 +39,8 @@ export default function Bugun() {
 
   const top = l?.days[today]?.top ?? [];
   const done = top.filter((t) => t.done).length;
-  const mins = useMemo(() => (l ? minutesOn(l, today, todayRead) : {}), [l, today, todayRead]);
-  const areaMins = useMemo(() => (l ? byArea(l, mins) : null), [l, mins]);
+  const mins: Record<string, number> = l ? minutesOn(l, today, todayRead) : {};
+  const areaMins = l ? byArea(l, mins) : null;
   const total = Object.values(mins).reduce((a, b) => a + b, 0);
 
   // 14 kunlik ishlatilish bo'yicha tartib — ko'p ishlatiladigani oldinda
@@ -46,33 +52,44 @@ export default function Bugun() {
   }, [l]);
 
   const leftKey = top.filter((t) => !t.done).map((t) => t.title).join('|');
-  useEffect(() => { if (top.length) pushPlan({ done, total: top.length, left: leftKey ? leftKey.split('|') : [] }); }, [done, top.length, leftKey]);
+  useEffect(() => { if (isToday && top.length) pushPlan({ done, total: top.length, left: leftKey ? leftKey.split('|') : [] }); }, [done, top.length, leftKey, isToday]);
 
   const quick = (a: Act) => {
-    const id = life.log(a.id, a.usual);
+    const id = life.log(a.id, a.usual, today);
     setToast({ text: `${a.title} +${fmtMin(a.usual)}`, id });
     if (tRef.current) clearTimeout(tRef.current);
     tRef.current = setTimeout(() => setToast(null), 4000);
   };
-  const timerAct = l?.timer ? l.acts.find((a) => a.id === l.timer!.act) : undefined;
+  const timerAct = isToday && l?.timer ? l.acts.find((a) => a.id === l.timer!.act) : undefined;
 
   return (
     <View style={{ flex: 1 }}>
       <Screen>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h1}>Bugun</Text>
-            <Text style={s.sub}>{DAYS[now.getDay()]}, {now.getDate()}-{MONTHS[now.getMonth()]} · {fmtMin(total)}</Text>
+            <Text style={s.h1}>{isToday ? 'Bugun' : back === 1 ? 'Kecha' : `${back} kun oldin`}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Pressable onPress={() => setBack(Math.min(7, back + 1))} disabled={back >= 7} hitSlop={10} style={[s.dayBtn, back >= 7 && { opacity: 0.3 }]} accessibilityLabel="Oldingi kun"><Text style={s.dayBtnT}>‹</Text></Pressable>
+              <Text style={s.sub}>{DAYS[now.getDay()]}, {now.getDate()}-{MONTHS[now.getMonth()]} · {fmtMin(total)}</Text>
+              {!isToday && <Pressable onPress={() => setBack(back - 1)} hitSlop={10} style={s.dayBtn} accessibilityLabel="Keyingi kun"><Text style={s.dayBtnT}>›</Text></Pressable>}
+            </View>
           </View>
           <Ring done={done} all={top.length} />
         </View>
 
+        {!isToday && (
+          <Pressable onPress={() => setBack(0)} style={s.past} accessibilityRole="button">
+            <Text style={{ flex: 1, color: C.gold, fontSize: 13, fontFamily: FONT_UI.sb }}>O'tgan kun — belgilaganlaringiz {now.getDate()}-{MONTHS[now.getMonth()]} ga yoziladi</Text>
+            <Text style={{ color: C.gold, fontSize: 13, fontFamily: FONT_UI.b }}>Bugunga ›</Text>
+          </Pressable>
+        )}
+
         {/* 3 ta vazifa */}
         <View style={s.card}>
-          <View style={s.cardHead}><Text style={s.h2}>Bugungi 3 ta</Text><Text style={s.dim}>1% bo'lsa ham — bajarildi</Text></View>
+          <View style={s.cardHead}><Text style={s.h2}>{isToday ? 'Bugungi 3 ta' : '3 ta vazifa'}</Text><Text style={s.dim}>1% bo'lsa ham — bajarildi</Text></View>
           {top.length === 0 ? (
             <Pressable onPress={() => router.push({ pathname: '/hayot/kechki', params: { day: today } })} style={s.empty} accessibilityRole="button">
-              <Text style={s.emptyT}>+ Bugungi 3 ta ishni tanlash</Text>
+              <Text style={s.emptyT}>{isToday ? '+ Bugungi 3 ta ishni tanlash' : '+ Shu kunning 3 ta ishini kiritish'}</Text>
             </Pressable>
           ) : top.map((t, i) => {
             const a = t.act ? l?.acts.find((x) => x.id === t.act) : undefined;
@@ -151,7 +168,7 @@ export default function Bugun() {
           <Pressable onPress={() => { life.unlog(toast.id); setToast(null); }} hitSlop={10}><Text style={{ color: C.gold, fontFamily: FONT_UI.b }}>Bekor</Text></Pressable>
         </View>
       ) : null}
-      <ActSheet act={sheet ? l?.acts.find((a) => a.id === sheet.id) ?? null : null} today={sheet ? mins[sheet.id] ?? 0 : 0} onClose={() => setSheet(null)} />
+      <ActSheet act={sheet ? l?.acts.find((a) => a.id === sheet.id) ?? null : null} today={sheet ? mins[sheet.id] ?? 0 : 0} day={today} onClose={() => setSheet(null)} />
     </View>
   );
 }
@@ -180,6 +197,8 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   h1: { fontFamily: FONT_INSCR, fontSize: 34, color: C.gold },
   sub: { color: C.dim, fontSize: 13, fontFamily: FONT_UI.r },
+  dayBtn: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  dayBtnT: { color: C.text, fontSize: 18, marginTop: -2 },
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 16, padding: 16, gap: 10, marginTop: 12 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
   h2: { fontFamily: FONT_INSCR, fontSize: 22, color: C.text },
@@ -204,5 +223,6 @@ const s = StyleSheet.create({
   logRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 },
   link: { marginTop: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: C.cardBorder, flexDirection: 'row', alignItems: 'center', gap: 8 },
   linkT: { color: C.text, fontSize: 15, fontFamily: FONT_UI.sb },
+  past: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.gold, backgroundColor: C.goldSoft, flexDirection: 'row', alignItems: 'center', gap: 8 },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 100, padding: 14, borderRadius: 14, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.goldSoft, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

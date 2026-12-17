@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { dayKey } from '@/core/date';
 import { C, FONT_UI } from '@/core/theme';
 import { AREAS, areaOf, fmtMin, type Act, type Area } from '@/features/life/model';
 import { life } from '@/features/life/store';
@@ -26,14 +27,14 @@ export function AreaBar({ mins, height = 10 }: { mins: Record<Area, number>; hei
 const QUICK = [15, 30, 45, 60, 90];
 
 /** Ish varag'i: tez vaqt qo'shish, taymer, bugungi vaqtni tuzatish, soha va odatdagi vaqtni o'zgartirish. */
-export function ActSheet({ act, today, onClose }: { act: Act | null; today: number; onClose: () => void }) {
+export function ActSheet({ act, today, day, onClose }: { act: Act | null; today: number; day?: string; onClose: () => void }) {
   const { bottom } = useSafeAreaInsets();
   const [own, setOwn] = useState('');
   const [fix, setFix] = useState('');
   const [title, setTitle] = useState('');
   useEffect(() => { setOwn(''); setFix(''); setTitle(act?.title ?? ''); }, [act]);
   if (!act) return null;
-  const add = (m: number) => { if (m > 0) { life.log(act.id, m); life.saveAct({ ...act, usual: m }); } onClose(); };
+  const add = (m: number) => { if (m > 0) { life.log(act.id, m, day); life.saveAct({ ...act, usual: m }); } onClose(); };
   const saveMeta = (p: Partial<Act>) => life.saveAct({ ...act, ...p });
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -62,9 +63,11 @@ export function ActSheet({ act, today, onClose }: { act: Act | null; today: numb
               </View>
             </View>
 
-            <Pressable onPress={() => { life.startTimer(act.id); onClose(); }} style={s.timer} accessibilityRole="button">
-              <Text style={s.timerT}>▶  Taymerni boshlash</Text>
-            </Pressable>
+            {!day || day === dayKey() ? (
+              <Pressable onPress={() => { life.startTimer(act.id); onClose(); }} style={s.timer} accessibilityRole="button">
+                <Text style={s.timerT}>▶  Taymerni boshlash</Text>
+              </Pressable>
+            ) : null}
 
             {today > 0 && (
               <View style={{ gap: 8 }}>
@@ -72,8 +75,8 @@ export function ActSheet({ act, today, onClose }: { act: Act | null; today: numb
                 <View style={s.row}>
                   <TextInput value={fix} onChangeText={setFix} placeholder={String(today)} placeholderTextColor={C.dim} keyboardType="number-pad"
                     style={[s.chip, s.num, { width: 90 }]} accessibilityLabel="Bugungi daqiqa" />
-                  <Pressable onPress={() => { life.setMinutes(act.id, parseInt(fix, 10) || 0); onClose(); }} style={s.chip}><Text style={s.chipT}>Saqlash</Text></Pressable>
-                  <Pressable onPress={() => { life.setMinutes(act.id, 0); onClose(); }} style={s.chip}><Text style={[s.chipT, { color: C.red }]}>Bugungini o'chirish</Text></Pressable>
+                  <Pressable onPress={() => { life.setMinutes(act.id, parseInt(fix, 10) || 0, day); onClose(); }} style={s.chip}><Text style={s.chipT}>Saqlash</Text></Pressable>
+                  <Pressable onPress={() => { life.setMinutes(act.id, 0, day); onClose(); }} style={s.chip}><Text style={[s.chipT, { color: C.red }]}>Bugungini o'chirish</Text></Pressable>
                 </View>
               </View>
             )}

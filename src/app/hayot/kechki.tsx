@@ -21,7 +21,7 @@ export default function Kechki() {
   const p = useLocalSearchParams<{ day?: string }>();
   const today = dayKey();
   const target = p.day ?? (new Date().getHours() < 12 ? today : addDays(today, 1));
-  const review = target === today ? addDays(today, -1) : today;
+  const review = target <= today ? addDays(target, -1) : today;
   const [what, setWhat] = useState('');
   const [block, setBlock] = useState('');
   const [pick, setPick] = useState<TopItem[]>([]);
@@ -53,7 +53,7 @@ export default function Kechki() {
 
   return (
     <Screen>
-      <Top title="Kechki tahlil" sub={target === today ? 'Bugun uchun 3 ta ish' : 'Ertangi 3 ta ish'} />
+      <Top title="Kechki tahlil" sub={target === today ? 'Bugun uchun 3 ta ish' : target < today ? `${target.slice(8)}.${target.slice(5, 7)} uchun 3 ta ish (o'tgan kun)` : 'Ertangi 3 ta ish'} />
 
       <Box title={review === today ? 'Holat' : 'Kechagi holat'} right="faqat Mental'da ko'rinadi">
         {([['mood', 'Kayfiyat'], ['energy', 'Energiya'], ['stress', 'Stress']] as const).map(([k, t]) => (
@@ -78,7 +78,7 @@ export default function Kechki() {
         <TextInput value={block} onChangeText={setBlock} placeholder="Nima to'sqinlik qildi?" placeholderTextColor={C.dim} style={L.input} multiline />
       </Box>
 
-      <Box title={target === today ? 'Bugungi 3 ta' : 'Ertangi 3 ta'} right={`${pick.length}/3 · tartib = ketma-ketlik`}>
+      <Box title={target === today ? 'Bugungi 3 ta' : target < today ? '3 ta vazifa' : 'Ertangi 3 ta'} right={`${pick.length}/3 · tartib = ketma-ketlik`}>
         {pick.map((t, i) => {
           const a = t.act ? l.acts.find((x) => x.id === t.act) : undefined;
           return (
