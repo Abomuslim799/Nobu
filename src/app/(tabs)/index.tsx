@@ -16,6 +16,7 @@ import { AREAS, addDays, byArea, fmtMin, minutesOn, type Act } from '@/features/
 import { life, scheduleEvening, useLife } from '@/features/life/store';
 import { ActSheet, AreaBar, Dot } from '@/features/life/ui';
 import { todaySummary } from '@/features/todo/store';
+import { DayMarks } from '@/features/health/day-marks';
 import { useProgress } from '@/store';
 
 const DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
@@ -103,6 +104,8 @@ export default function Bugun() {
             );
           })}
         </View>
+
+        <DayMarks day={today} />
 
         {timerAct && l?.timer ? (
           <View style={s.timer}>
