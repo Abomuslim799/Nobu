@@ -56,6 +56,7 @@ export default function Sura() {
         </View>
         {info?.arabic ? <Text style={{ color: C.text, fontSize: 28 }}>{info.arabic}</Text> : null}
       </View>
+      <Pressable onPress={() => router.push('/salomatlik/suralar')} style={{ alignSelf: 'flex-start' }}><Text style={{ color: C.gold, fontSize: 13 }}>☰ Suralar ro'yxati</Text></Pressable>
       {info && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip t={info.place === 'madinah' ? 'Madaniy' : 'Makkiy'} />

@@ -66,9 +66,12 @@ export function SuraCard({ initial }: { initial: number }) {
         <Pressable onPress={() => suraPlayer.set({ chain: !s.chain, loop: false })} style={[L.seg, s.chain && L.segOn]}><Text style={[L.segT, s.chain && { color: C.text }]}>Keyingi suralar ham</Text></Pressable>
         <Pressable onPress={() => suraPlayer.set({ loop: !s.loop, chain: false })} style={[L.seg, s.loop && L.segOn]}><Text style={[L.segT, s.loop && { color: C.text }]}>Shu surani takrorlash</Text></Pressable>
       </View>
-      <Pressable onPress={() => router.push({ pathname: '/salomatlik/sura', params: { s: String(s.sura) } })} style={[L.seg, { borderColor: C.gold }]}>
-        <Text style={[L.segT, { color: C.gold }]}>Matn va tarjima bilan ochish ›</Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Pressable onPress={() => router.push('/salomatlik/suralar')} style={L.seg}><Text style={L.segT}>Suralar ro'yxati</Text></Pressable>
+        <Pressable onPress={() => router.push({ pathname: '/salomatlik/sura', params: { s: String(s.sura) } })} style={[L.seg, { borderColor: C.gold }]}>
+          <Text style={[L.segT, { color: C.gold }]}>Matn bilan ochish ›</Text>
+        </Pressable>
+      </View>
       <Text style={L.dim}>Eshitilgan sura telefonga saqlanadi — keyingi safar internetsiz.</Text>
     </Box>
   );
