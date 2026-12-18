@@ -1,7 +1,9 @@
 /** sura-card.tsx — butun surani tinglash: tanlash, o'ynash, joriy oyat, uyqu taymeri, keyingi suralar / takrorlash. */
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+
+import { getConfig } from '@/core/server';
 
 import { C } from '@/core/theme';
 import { VERSES } from '@/features/health/model';
@@ -22,7 +24,7 @@ export function SuraCard({ initial }: { initial: number }) {
   const sleepLeft = s.sleepAt ? Math.max(0, Math.ceil((s.sleepAt - Date.now()) / 60000)) : 0;
 
   return (
-    <Box title="Sura tinglash" right="ekran qulflansa ham davom etadi">
+    <Box title="Sura tinglash" right="ilova ochiq turganda">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Pressable onPress={() => suraPlayer.select(s.sura === 1 ? 114 : s.sura - 1)} style={[L.chip, { width: 48, justifyContent: 'center' }]} accessibilityLabel="Oldingi sura"><Text style={L.txt}>‹</Text></Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -66,6 +68,10 @@ export function SuraCard({ initial }: { initial: number }) {
         <Pressable onPress={() => suraPlayer.set({ chain: !s.chain, loop: false })} style={[L.seg, s.chain && L.segOn]}><Text style={[L.segT, s.chain && { color: C.text }]}>Keyingi suralar ham</Text></Pressable>
         <Pressable onPress={() => suraPlayer.set({ loop: !s.loop, chain: false })} style={[L.seg, s.loop && L.segOn]}><Text style={[L.segT, s.loop && { color: C.text }]}>Shu surani takrorlash</Text></Pressable>
       </View>
+      <Pressable onPress={async () => { suraPlayer.pause(); const c = await getConfig(); if (c) Linking.openURL(`${c.url.replace(/\/+$/, '')}/quran?s=${s.sura}`); }}
+        style={{ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: C.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+        <Text style={{ color: C.gold, fontWeight: '700' }}>🔒 Fonda / qulflangan ekranda tinglash (Safari) ›</Text>
+      </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable onPress={() => router.push('/salomatlik/suralar')} style={L.seg}><Text style={L.segT}>Suralar ro'yxati</Text></Pressable>
         <Pressable onPress={() => router.push({ pathname: '/salomatlik/sura', params: { s: String(s.sura) } })} style={[L.seg, { borderColor: C.gold }]}>
