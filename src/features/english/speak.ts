@@ -10,7 +10,9 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { AUDIO_BASE } from '@/core/config';
@@ -57,7 +59,7 @@ function getPlayer() {
   if (!ready) {
     ready = true;
     // Telefon jim rejimda (silent) bo'lsa ham eshitilsin.
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    audioMode();
   }
   player ??= createAudioPlayer(null);
   return player;

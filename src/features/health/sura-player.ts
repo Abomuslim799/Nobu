@@ -2,7 +2,9 @@
  * sura-player.ts — butun surani tinglash (bitta umumiy pleyer: ekrandan chiqilsa ham, telefon qulflansa ham davom etadi).
  *   Uyqu taymeri (oxirgi 30 soniyada ovoz sekin pasayadi), keyingi suralar, takrorlash, qulflangan ekranda boshqaruv.
  */
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { useEffect, useState } from 'react';
 
 import { audioSaved, audioSource, loadChapter, saveAudio, surahNames } from '@/features/health/quran';
@@ -45,7 +47,7 @@ export async function start(sura: number, fromSec = 0) {
   const p = ensure();
   emit({ sura, loading: true, error: '', pos: fromSec, verse: 0 });
   try {
-    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
+    await audioMode();
     if (!names.length) names = await surahNames();
     const c = await loadChapter(sura);
     if (!c.url) throw new Error('audio manzili topilmadi');
@@ -67,6 +69,14 @@ export const suraPlayer = {
   toggle() { if (!player || st.loading) return start(st.sura); if (st.playing) { player.pause(); emit({ playing: false }); } else if (st.dur) { player.play(); emit({ playing: true }); } else start(st.sura); },
   pause() { if (player && st.playing) { player.pause(); emit({ playing: false }); } },
   seek(sec: number) { player?.seekTo(Math.max(0, sec)); },
+  /** Oyat boshiga o'tish (o'ynamayotgan bo'lsa — shu joydan boshlaydi). */
+  async verse(sura: number, a: number) {
+    const c = await loadChapter(sura);
+    const t = c.ts[`${sura}:${a}`];
+    if (!t) return;
+    if (st.sura === sura && st.dur) { await player?.seekTo(t.from / 1000); if (!st.playing) { player?.play(); emit({ playing: true }); } }
+    else await start(sura, t.from / 1000);
+  },
   select(sura: number) { const was = st.playing; emit({ sura, pos: 0, dur: 0, verse: 0 }); if (was) start(sura); else player?.pause(); },
   sleep(min: number | null) { emit({ sleepAt: min ? Date.now() + min * 60000 : null }); if (player) player.volume = 1; },
   set(p: Partial<Pick<SuraState, 'chain' | 'loop'>>) { emit(p); },

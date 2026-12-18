@@ -2,7 +2,9 @@
  * voice.ts — Ustoz ovozi (v2 darslar): matn → server TTS → chalish. Ovoz yo'q bo'lsa jim (subtitr qoladi).
  */
 
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { useEffect, useRef, useState } from 'react';
 
 import { markActive } from '@/core/activity';
@@ -23,7 +25,7 @@ export function useVoice(topic: string) {
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    audioMode();
     const p = createAudioPlayer(null);
     player.current = p;
     const sub = p.addListener('playbackStatusUpdate', (st) => {

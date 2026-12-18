@@ -1,4 +1,5 @@
 /** sura-card.tsx — butun surani tinglash: tanlash, o'ynash, joriy oyat, uyqu taymeri, keyingi suralar / takrorlash. */
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
@@ -65,6 +66,9 @@ export function SuraCard({ initial }: { initial: number }) {
         <Pressable onPress={() => suraPlayer.set({ chain: !s.chain, loop: false })} style={[L.seg, s.chain && L.segOn]}><Text style={[L.segT, s.chain && { color: C.text }]}>Keyingi suralar ham</Text></Pressable>
         <Pressable onPress={() => suraPlayer.set({ loop: !s.loop, chain: false })} style={[L.seg, s.loop && L.segOn]}><Text style={[L.segT, s.loop && { color: C.text }]}>Shu surani takrorlash</Text></Pressable>
       </View>
+      <Pressable onPress={() => router.push({ pathname: '/salomatlik/sura', params: { s: String(s.sura) } })} style={[L.seg, { borderColor: C.gold }]}>
+        <Text style={[L.segT, { color: C.gold }]}>Matn va tarjima bilan ochish ›</Text>
+      </Pressable>
       <Text style={L.dim}>Eshitilgan sura telefonga saqlanadi — keyingi safar internetsiz.</Text>
     </Box>
   );

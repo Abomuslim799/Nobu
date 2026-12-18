@@ -8,7 +8,9 @@
 import { AUDIO_BASE } from '@/core/config';
 import { markActive } from '@/core/activity';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { useEffect, useRef, useState } from 'react';
 
 import { prefetch, ttsUrl } from '@/core/tts';
@@ -26,7 +28,7 @@ export function useNarrator(lesson: SciLesson | undefined) {
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((v) => v === '0' && setOn(false)).catch(() => {});
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    audioMode();
     const p = createAudioPlayer(null);
     player.current = p;
     const sub = p.addListener('playbackStatusUpdate', (st) => { setSpeaking(!!st.playing); if (st.playing) markActive(); });   // tinglash ham faol vaqt

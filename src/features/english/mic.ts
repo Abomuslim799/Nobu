@@ -3,8 +3,10 @@
  */
 
 import {
-  RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder,
+  RecordingPresets, requestRecordingPermissionsAsync, useAudioRecorder,
 } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -19,7 +21,7 @@ export function useMic() {
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) { Alert.alert('Mikrofon', 'Sozlamalar → Expo Go → Mikrofon ruxsatini yoqing.'); return; }
     stopSpeaking();
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await audioMode({ recording: true });
     await recorder.prepareToRecordAsync();
     recorder.record();
     setTag(t);
@@ -28,7 +30,7 @@ export function useMic() {
   const stop = async (): Promise<string | null> => {
     await recorder.stop();
     // Yozib bo'lgach — ovoz yana karnaydan chiqsin (iOS yozish rejimida qulog'i yonidagi dinamikka o'tadi).
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    await audioMode();
     setTag(null);
     return recorder.uri ?? null;
   };

@@ -5,7 +5,9 @@
  * Amallar: axes, fn (y = kx + b), curve (FUNCS), seg, arrow, point, text, formula, hide, clear.
  */
 
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
@@ -70,7 +72,7 @@ export function Board({ id }: { id: string }) {
   useClock(ms < 4000, (dt) => setMs((x) => x + dt * 1000));
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    audioMode();
     const p = createAudioPlayer(null);
     player.current = p;
     const sub = p.addListener('playbackStatusUpdate', (st) => {

@@ -4,7 +4,9 @@
  *   Butun sura bitta so'rovda yuklanadi va telefonda faylga yoziladi (Documents/quran); ovoz ham saqlanishi mumkin.
  *   Tarjima versiyasi o'zgarsa — suralar qayta yuklanadi.
  */
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { useEffect, useRef, useState } from 'react';
 
 import { Directory, File, Paths } from 'expo-file-system';
@@ -40,7 +42,8 @@ export interface Verse { key: string; words: Word[]; tr: string; v: string }
 interface Timing { from: number; to: number; seg: [number, number, number][] }
 /** Bitta sura fayli (Documents/quran/{s}.json): matn, tarjima, ovoz vaqtlari. */
 interface Chapter { s: number; v: string; verses: Record<string, Verse>; url: string; ts: Record<string, Timing> }
-interface Meta { names?: string[]; trVer?: string; trChecked?: number }
+export interface SuraInfo { n: number; name: string; arabic: string; meaning: string; place: 'makkah' | 'madinah'; order: number; verses: number; pages?: [number, number] }
+interface Meta { names?: string[]; info?: SuraInfo[]; trVer?: string; trChecked?: number }
 
 let meta: Meta | null = null;
 const loadMeta = async () => (meta ??= await readJSON<Meta>(KEYS.quran, {}));
@@ -63,12 +66,21 @@ export async function trVersion(): Promise<string> {
 
 export async function surahNames(): Promise<string[]> {
   const m = await loadMeta();
-  if (m.names?.length === 114) return m.names;
+  if (m.names?.length === 114 && m.info?.length === 114) return m.names;
   try {
     const j = await first(() => get(`${QC}/chapters?language=uz`), () => get(`${QDC}/chapters?language=uz`));
-    m.names = j.chapters.map((x: { name_simple: string }) => x.name_simple); saveMeta();
+    type Ch = { id: number; name_simple: string; name_arabic: string; translated_name?: { name: string }; revelation_place: string; revelation_order: number; verses_count: number; pages?: [number, number] };
+    m.names = (j.chapters as Ch[]).map((x) => x.name_simple);
+    m.info = (j.chapters as Ch[]).map((x) => ({ n: x.id, name: x.name_simple, arabic: x.name_arabic, meaning: x.translated_name?.name ?? '', place: x.revelation_place === 'madinah' ? 'madinah' : 'makkah', order: x.revelation_order, verses: x.verses_count, pages: x.pages }));
+    saveMeta();
   } catch { /* keyin */ }
   return m.names ?? [];
+}
+
+/** Sura haqida: nomi, arabcha, ma'nosi, Makkiy/Madaniy, nozil tartibi, oyatlar soni. */
+export async function suraInfo(n: number): Promise<SuraInfo | null> {
+  await surahNames();
+  return meta?.info?.[n - 1] ?? null;
 }
 
 type W = { position: number; text_uthmani: string; audio_url: string | null; char_type_name: string };
@@ -249,7 +261,7 @@ export function useRecite(key: string | null, repeat: number) {
   const [rate, setRateS] = useState(1);
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    audioMode();
     p.current = createAudioPlayer(null); w.current = createAudioPlayer(null);
     return () => { if (tick.current) clearInterval(tick.current); p.current?.remove(); w.current?.remove(); };
   }, []);

@@ -13,7 +13,9 @@ import { nobuChat, type TutorMsg } from '@/features/assistant/ai';
 import { buildContext } from '@/features/assistant/context';
 import { ttsUrl } from '@/core/tts';
 import { sayText } from '@/features/science/speech';
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { audioMode } from '@/core/audio-mode';
 import { T } from '@/core/ui/kit';
 import { Avatar, Bubble, type Who } from '@/core/ui/avatar';
 
@@ -38,7 +40,7 @@ export default function NobuChat() {
   const player = useRef<AudioPlayer | null>(null);
   const [voice, setVoice] = useState<{ i: number; st: 'load' | 'play' | 'err' | '' }>({ i: -1, st: '' });
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    audioMode();
     const p = createAudioPlayer(null);
     player.current = p;
     const sub = p.addListener('playbackStatusUpdate', (st) => { if (st.didJustFinish) setVoice({ i: -1, st: '' }); });
