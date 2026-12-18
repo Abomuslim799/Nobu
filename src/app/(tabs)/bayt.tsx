@@ -103,12 +103,18 @@ export default function Bayt() {
                 <T dim size={12}>{p.nafs.week}-hafta qoldi</T>
                 <Bar value={p.nafs.week_limit ? p.nafs.week_spent / p.nafs.week_limit : 0} color={COLOR.nafs} />
               </Card>
-              <Card style={{ flex: 1, gap: 4 }}>
-                <T size={13} bold color={COLOR.maqsad}>Maqsad</T>
-                <T size={20} bold>{fmt(sum.maqsad)}</T>
-                <T dim size={12}>rivojlanish uchun</T>
-                <Bar value={1} color={COLOR.maqsad} />
-              </Card>
+              <Pressable style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.75 }]} onPress={() => router.push('/bayt/maqsad')}>
+                <Card style={{ flex: 1, gap: 4 }}>
+                  <T size={13} bold color={COLOR.maqsad}>Maqsad ›</T>
+                  <T size={20} bold>{fmt(sum.maqsad)}</T>
+                  {sum.goals && sum.goals.length ? (
+                    <>
+                      <T dim size={12} lines={1}>{sum.goals[0].title}: {Math.round((sum.goals[0].done / Math.max(sum.goals[0].target, 1)) * 100)}%</T>
+                      <Bar value={sum.goals[0].done / Math.max(sum.goals[0].target, 1)} color={COLOR.maqsad} />
+                    </>
+                  ) : (<><T dim size={12}>maqsad qo'shish</T><Bar value={1} color={COLOR.maqsad} /></>)}
+                </Card>
+              </Pressable>
             </Animated.View>
 
             <Animated.View entering={FadeInDown.delay(180).duration(320)}>

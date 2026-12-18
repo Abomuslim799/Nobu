@@ -9,7 +9,9 @@ import { C } from '@/core/theme';
 export type Status = 'nafaqa' | 'nafs' | 'maqsad' | 'qora';
 
 export interface Wallet { id: string; title: string; offbudget: boolean; balance: number; bank: number | null; diff: number | null }
+export interface Goal { id: number; ord: number; title: string; kind: 'qarz' | 'saving'; target: number; done: number; ready: number; left: number }
 export interface Summary {
+  goals?: Goal[]; debt_open?: boolean;
   pending: number; wallets: Wallet[]; total: number; maqsad: number; qora: number; qora_due: number;
   period: null | {
     id: number; start: string; checkpoint: string; days_left: number; spendable: number;
@@ -44,10 +46,14 @@ export const LABEL: Record<Status, string> = { nafaqa: 'Nafaqa', nafs: 'Nafs', m
 export const CATS: Record<Exclude<Status, 'qora'>, string[]> = {
   nafaqa: ['Transport', 'Tushlik', 'Oziq-ovqat', 'Kommunal', 'Aloqa'],
   nafs: ['Game club', 'Oilaviy tadbir', 'Kafe', 'Yangi narsa'],
-  maqsad: ['Kurs', 'Kitob', 'Marafon', 'Boshqa maqsad'],
+  maqsad: ['Qarz', 'Umra', 'Kurs', 'Kitob', 'Marafon', 'Boshqa maqsad'],
 };
 
 /** 1050000 → "1 050 000" */
+/** Maqsadlar: navbat bilan (qarz → jamg'arma). */
+export const goalsApi = (b?: { action: 'add' | 'update' | 'delete' | 'done'; id?: number; title?: string; kind?: 'qarz' | 'saving'; target?: number; ord?: number }) =>
+  api<{ items: Goal[]; debt_open: boolean; summary: Summary }>(`${P}/goals`, b);
+
 export const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];

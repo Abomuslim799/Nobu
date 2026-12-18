@@ -14,10 +14,11 @@ import { T } from '@/core/ui/kit';
 import { addIncome, COLOR, dayLabel, fmt, getSummary, walletShort, type Summary } from '@/features/bayt/api';
 import { Head, Keypad, Page } from '@/features/bayt/ui';
 
-const PARTS = [
+/** Qarz bor davrda Nafs'dan 10% Maqsadga (server bilan bir xil: bayt.DEBT_SHIFT). */
+const parts = (debt: boolean) => [
   { k: 'nafaqa', label: 'Nafaqa', pct: 0.5 },
-  { k: 'nafs', label: 'Nafs', pct: 0.3 },
-  { k: 'maqsad', label: 'Maqsad', pct: 0.15 },
+  { k: 'nafs', label: 'Nafs', pct: debt ? 0.2 : 0.3 },
+  { k: 'maqsad', label: 'Maqsad', pct: debt ? 0.25 : 0.15 },
   { k: 'qora', label: 'Qora kun', pct: 0.05 },
 ] as const;
 
@@ -86,12 +87,12 @@ export default function Kirim() {
 
       <View style={s.card}>
         <View style={s.bar}>
-          {PARTS.map((p) => (
+          {parts(!!sum?.debt_open).map((p) => (
             <Animated.View key={p.k} style={{ flex: amount ? p.pct : 0, backgroundColor: COLOR[p.k] }} />
           ))}
         </View>
         <View style={s.grid}>
-          {PARTS.map((p) => (
+          {parts(!!sum?.debt_open).map((p) => (
             <View key={p.k} style={{ width: '48%', gap: 2 }}>
               <T size={12} bold color={COLOR[p.k]}>{p.label} · {Math.round(p.pct * 100)}%</T>
               <T size={16} bold>{amount ? fmt(base * p.pct) : '—'}</T>
