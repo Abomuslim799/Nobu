@@ -70,8 +70,11 @@ export function SuraCard({ initial }: { initial: number }) {
       </View>
       <Pressable onPress={async () => { suraPlayer.pause(); const c = await getConfig(); if (c) Linking.openURL(`${c.url.replace(/\/+$/, '')}/quran?s=${s.sura}`); }}
         style={{ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: C.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-        <Text style={{ color: C.gold, fontWeight: '700' }}>🔒 Fonda / qulflangan ekranda tinglash (Safari) ›</Text>
+        <Text style={{ color: C.gold, fontWeight: '700' }}>🔒 Fonda tinglash (brauzerda) ›</Text>
       </Pressable>
+      <Text style={[L.dim, { textAlign: 'center' }]} onPress={async () => { suraPlayer.pause(); const c = await getConfig(); if (c) Linking.openURL(`x-safari-${c.url.replace(/\/+$/, '')}/quran?s=${s.sura}`).catch(() => {}); }}>
+        Firefox'da to'xtasa — <Text style={{ color: C.gold }}>Safari'da ochish</Text>
+      </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable onPress={() => router.push('/salomatlik/suralar')} style={L.seg}><Text style={L.segT}>Suralar ro'yxati</Text></Pressable>
         <Pressable onPress={() => router.push({ pathname: '/salomatlik/sura', params: { s: String(s.sura) } })} style={[L.seg, { borderColor: C.gold }]}>
